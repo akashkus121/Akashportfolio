@@ -74,12 +74,14 @@ const projects = [
     stack: ["ASP.NET MVC", "C#", "SQL Server"],
     blurb:
       "Full-stack e-commerce platform with separate Admin and User portals — product catalog, real-time stock validation on the cart, and role-based access control governing inventory and account administration.",
-    points: [
-      "Bulk product creation via CSV import/export, cutting manual entry time by 80%",
-      "Low-stock alerts and a sales analytics dashboard for admins",
-      "Deployed and live in production",
-    ],
-    href: "https://stationary.runasp.net/", // TODO: replace with live project URL
+   points: [
+  "Implemented Redis-based distributed caching and frontend memory caching for faster product and category retrieval",
+  "Built real-time inventory synchronization using Server-Sent Events (SSE), updating stock across connected sessions without full-page refreshes",
+  "Developed CSV-based bulk product ingestion with validation, stock management, low-stock alerts, and admin sales dashboards",
+  "Integrated multi-option checkout supporting UPI, Credit/Debit Cards, and Cash on Delivery with stock-aware cart controls",
+  "Generated automated PDF sales statements using QuestPDF and Excel reports using ClosedXML",
+],
+    href: "https://stationary-new-ten.vercel.app/", // TODO: replace with live project URL
   },
   {
     name: "SyncUp — Real-time Coaching Feed",
@@ -91,7 +93,7 @@ const projects = [
       "Redis caching with MongoDB fallback for feed resilience",
       "Skeleton loading states and optimistic UI for a smooth read/write experience",
     ],
-    href: "https://sync-up-assignment-se5o.vercel.app/", // TODO: replace with live project URL
+    href: "https://sync-up-assignment.vercel.app/", // TODO: replace with live project URL
   },
 ];
 
