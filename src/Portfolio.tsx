@@ -613,7 +613,7 @@ export default function Portfolio() {
           <SheetHeader
             num="04"
             label="SKILLS"
-            title="Stack, itemized"
+            title="SKills"
             subtitle="Every part that goes into what Akash ships, listed the way a build sheet would list it."
           />
         </Reveal>
