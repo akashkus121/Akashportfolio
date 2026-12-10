@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Mail,
   Phone,
@@ -9,22 +9,42 @@ import {
   X,
   ArrowUpRight,
   ExternalLink,
+  Box,
+  Move,
+  Orbit,
+  RotateCcw,
+  Sparkles,
+  Layers,
+  Table2,
+  GitBranch,
 } from "lucide-react";
 
+import type { SceneMode } from "./components/BlueprintScene3D";
+import TiltCard3D from "./components/TiltCard3D";
+import MovingProjectGallery, { ProjectSlide } from "./components/MovingProjectGallery";
+
+const BlueprintScene3D = lazy(() => import("./components/BlueprintScene3D"));
+
+import akashPhoto from "./assets/Akash.png";
+import stationeryStorefront from "./assets/projects/stationery-storefront.jpg";
+import stationeryAdmin from "./assets/projects/stationery-admin.jpg";
+import stationeryCheckout from "./assets/projects/stationery-checkout.jpg";
+import nivaasaGatehouse from "./assets/projects/nivaasa-gatehouse.jpg";
+import nivaasaSla from "./assets/projects/nivaasa-sla.jpg";
+import nivaasaMobile from "./assets/projects/nivaasa-mobile.svg";
+
 /* ------------------------------------------------------------------ */
-/*  PALETTE — Blueprint / technical-drawing theme                      */
-/*  Chosen to reflect Akash's mechanical-engineering -> software path  */
+/*  PALETTE — Blueprint / Spatial 3D Technical-Drawing Theme           */
 /* ------------------------------------------------------------------ */
 const palette = {
-  ink: "#0A1A2E", // blueprint navy — page background
-  panel: "#0F2440", // panel background
-  panelAlt: "#132A4A", // slightly lighter panel / hover
-  line: "#3D6E8F", // muted linework blue (borders, rules)
-  lineBright: "#5EC8DE", // bright cyan — accents, hover states
-  text: "#EAF0F6", // primary text
-  muted: "#8CA0B8", // secondary / caption text
-  amber: "#F2A65A", // marker-pen amber — CTAs, highlights
-  amberDim: "#C98A4B",
+  ink: "#0A1A2E",
+  panel: "rgba(15, 36, 64, 0.78)",
+  panelSolid: "#0F2440",
+  line: "#3D6E8F",
+  lineBright: "#5EC8DE",
+  text: "#EAF0F6",
+  muted: "#8CA0B8",
+  amber: "#F2A65A",
 };
 
 const mono = "'JetBrains Mono', ui-monospace, monospace";
@@ -32,7 +52,7 @@ const display = "'Space Grotesk', sans-serif";
 const body = "'Inter', sans-serif";
 
 /* ------------------------------------------------------------------ */
-/*  DATA — sourced from Akash's resume                                 */
+/*  DATA                                                               */
 /* ------------------------------------------------------------------ */
 const sheets = [
   { id: "about", num: "01", label: "ABOUT" },
@@ -45,60 +65,169 @@ const sheets = [
 
 const skills = [
   { item: "01", name: "C#", cat: "Language" },
-  { item: "02", name: "JavaScript (ES6+)", cat: "Language" },
-  { item: "03", name: "TypeScript", cat: "Language" },
-  { item: "04", name: "HTML5", cat: "Language" },
-  { item: "05", name: "ASP.NET Core", cat: "Backend" },
+  { item: "02", name: "TypeScript", cat: "Language" },
+  { item: "03", name: "JavaScript (ES6+)", cat: "Language" },
+  { item: "04", name: "SQL / HTML5 / CSS3", cat: "Language" },
+  { item: "05", name: "ASP.NET Core 8 / 10", cat: "Backend" },
   { item: "06", name: ".NET Framework 4.x", cat: "Backend" },
-  { item: "07", name: "ASP.NET Web API", cat: "Backend" },
-  { item: "08", name: "Entity Framework Core", cat: "Backend" },
-  { item: "09", name: "LINQ", cat: "Backend" },
-  { item: "10", name: "REST APIs", cat: "Backend" },
+  { item: "07", name: "ASP.NET Web API & MVC", cat: "Backend" },
+  { item: "08", name: "Entity Framework Core 9", cat: "Backend" },
+  { item: "09", name: "SignalR & Server-Sent Events (SSE)", cat: "Backend" },
+  { item: "10", name: "LINQ & REST APIs", cat: "Backend" },
   { item: "11", name: "Node.js", cat: "Backend" },
-  { item: "12", name: "React.js", cat: "Frontend" },
-  { item: "13", name: "Tailwind CSS", cat: "Frontend" },
-  { item: "14", name: "Bootstrap", cat: "Frontend" },
-  { item: "15", name: "SQL Server", cat: "Database" },
-  { item: "16", name: "MongoDB", cat: "Database" },
-  { item: "17", name: "Redis", cat: "Database" },
-  { item: "18", name: "JWT / OAuth / RBAC", cat: "Security" },
-  { item: "19", name: "Session Management", cat: "Security" },
-  { item: "20", name: "Git · GitHub · GitHub Actions", cat: "Tooling" },
-  { item: "21", name: "Postman · Visual Studio", cat: "Tooling" },
-  { item: "22", name: "Socket.IO", cat: "Tooling" },
+  { item: "12", name: "React 19 & Vite", cat: "Frontend" },
+  { item: "13", name: "Capacitor 8 (Android APK)", cat: "Frontend" },
+  { item: "14", name: "Tailwind CSS & Bootstrap", cat: "Frontend" },
+  { item: "15", name: "PostgreSQL (Supabase / Npgsql)", cat: "Database" },
+  { item: "16", name: "SQL Server", cat: "Database" },
+  { item: "17", name: "Upstash Redis (MQ & Distributed Cache)", cat: "Database" },
+  { item: "18", name: "MongoDB", cat: "Database" },
+  { item: "19", name: "JWT / Phone OTP / Signed Magic Links", cat: "Security" },
+  { item: "20", name: "Multi-Tenant RBAC & Session Mgmt", cat: "Security" },
+  { item: "21", name: "Docker · Render · Vercel", cat: "Tooling" },
+  { item: "22", name: "Git · GitHub · GitHub Actions", cat: "Tooling" },
+  { item: "23", name: "QuestPDF · ClosedXML · Cloudinary", cat: "Tooling" },
+  { item: "24", name: "Postman · Visual Studio", cat: "Tooling" },
 ];
 
-const projects = [
+const skillCategories = ["All", "Language", "Backend", "Frontend", "Database", "Security", "Tooling"];
+
+const skillDeckMeta: Record<string, { code: string; summary: string }> = {
+  Language: {
+    code: "MOD-01",
+    summary: "Strongly-typed backend & frontend foundations",
+  },
+  Backend: {
+    code: "MOD-02",
+    summary: "High-throughput APIs, background workers & real-time streams",
+  },
+  Frontend: {
+    code: "MOD-03",
+    summary: "Responsive web interfaces & Capacitor native mobile builds",
+  },
+  Database: {
+    code: "MOD-04",
+    summary: "Relational persistence, Redis message queues & dual-layer caching",
+  },
+  Security: {
+    code: "MOD-05",
+    summary: "Tenant-isolated RBAC, OTP, JWT & cryptographic magic links",
+  },
+  Tooling: {
+    code: "MOD-06",
+    summary: "Containers, CI/CD pipelines, PDF/Excel engines & media hosting",
+  },
+};
+
+interface ProjectItem {
+  name: string;
+  stack: string[];
+  blurb: string;
+  pipeline: string[];
+  points: string[];
+  href: string;
+  repoHref?: string;
+  slides: ProjectSlide[];
+}
+
+const projects: ProjectItem[] = [
   {
-    name: "Stationery Store System",
-    stack: ["ASP.NET MVC", "C#", "SQL Server"],
+    name: "Lumina Atelier — Executive Stationery & Workspace System",
+    stack: [
+      "ASP.NET Core 8",
+      "React 19",
+      "TypeScript",
+      "PostgreSQL (Supabase)",
+      "Upstash Redis MQ",
+      "SSE",
+      "QuestPDF",
+      "ClosedXML",
+      "Docker",
+    ],
     blurb:
-      "Full-stack e-commerce platform with separate Admin and User portals — product catalog, real-time stock validation on the cart, and role-based access control governing inventory and account administration.",
-   points: [
-  "Implemented Redis-based distributed caching and frontend memory caching for faster product and category retrieval",
-  "Built real-time inventory synchronization using Server-Sent Events (SSE), updating stock across connected sessions without full-page refreshes",
-  "Developed CSV-based bulk product ingestion with validation, stock management, low-stock alerts, and admin sales dashboards",
-  "Integrated multi-option checkout supporting UPI, Credit/Debit Cards, and Cash on Delivery with stock-aware cart controls",
-  "Generated automated PDF sales statements using QuestPDF and Excel reports using ClosedXML",
-],
-    href: "https://stationary-new-ten.vercel.app/", // TODO: replace with live project URL
+      "Enterprise-grade stationery & workspace management platform featuring zero-downtime checkout via an Upstash Redis Message Queue, dual-layer caching, real-time Server-Sent Events (SSE) stock sync, and automated PDF/Excel sales intelligence.",
+    pipeline: [
+      "Checkout",
+      "DB Health Check",
+      "Upstash Redis LPUSH",
+      "PendingQueueProcessor (15s)",
+      "SSE Live Sync",
+    ],
+    points: [
+      "Zero-Downtime Checkout & Redis MQ: Routes orders to Upstash Redis (LPUSH orders:pending + orders:user:{id}) during DB timeouts, with PendingQueueProcessorService draining queued orders every 15s for a 0ms lost-orders guarantee",
+      "Dual-Layer Product Caching & Targeted SSE: Combines backend Redis caching (products:id:{id}) with frontend in-memory caching for 0ms category switching, 350ms debounced search, and /api/events/stream in-memory stock updates",
+      "Executive Customer Storefront: Static 4-product Best Sellers grid, stock-aware cart steppers ([-] Qty [+]), floating Cart & My Orders FABs, and UPI / Card / COD checkout formatted in Rs.",
+      "5-Tab Admin Management Suite: Quick-stock steppers, low-stock alerts, live CSV batch ingestion with validation badges, daily KPIs (Gross Revenue, AOV, Units Sold), plus 1-click QuestPDF statements and ClosedXML Excel reports",
+    ],
+    href: "https://stationary-new-ten.vercel.app/",
+    slides: [
+      {
+        src: stationeryStorefront,
+        label: "STOREFRONT",
+        caption: "Executive catalog, 0ms cached category switching & stock-aware cart steppers",
+      },
+      {
+        src: stationeryAdmin,
+        label: "ADMIN SSE",
+        caption: "5-tab Admin Suite with /api/events/stream SSE telemetry & batch CSV ingestion",
+      },
+      {
+        src: stationeryCheckout,
+        label: "MQ & REPORTS",
+        caption: "Zero-downtime UPI / Card / COD checkout + QuestPDF & ClosedXML statements",
+      },
+    ],
   },
   {
-    name: "SyncUp — Real-time Coaching Feed",
-    stack: ["Node.js", "Express", "MongoDB", "Redis", "Socket.IO", "Next.js"],
-    blurb:
-      "Real-time activity feed built as a full-stack technical assessment, engineered for resilience under flaky connections and heavy write volume.",
-    points: [
-      "Socket.IO feed with reconnect handling and event deduplication",
-      "Redis caching with MongoDB fallback for feed resilience",
-      "Skeleton loading states and optimistic UI for a smooth read/write experience",
+    name: "Nivaasa — Smart Apartment Society & Gate Security",
+    stack: [
+      "ASP.NET Core 10",
+      "React 19",
+      "TypeScript",
+      "Supabase PostgreSQL",
+      "Capacitor 8",
+      "SignalR & SSE",
     ],
-    href: "https://sync-up-assignment.vercel.app/", // TODO: replace with live project URL
+    blurb:
+      "Modern residential ERP, exclusive Gatehouse security console, and automated facilities platform engineered for gated communities — unifying zero-friction OTP/magic-link identity, instant visitor admission, SLA-driven maintenance, and Android mobile apps.",
+    pipeline: [
+      "Occupied Flat Pass",
+      "Resident Doorbell",
+      "Direct Admission",
+      "15m SLA Escalation",
+      "Photo Proof",
+    ],
+    points: [
+      "Security Gatehouse with Instant Direct Admission: Occupied-only flat validation, real-time doorbell push via SignalR/SSE, automatic Inside Premises admission with audible chime & voice alert, and exit audit logs",
+      "Strict 6-role RBAC & Multi-Society Tenant Isolation across SuperAdmin, Admin, Manager, Resident, Worker, and exclusive Security Gatekeeper routes",
+      "Smart Staff Assignment & 15-Minute SLA Auto-Escalation matching technician skills/blocks with lowest active workload, auto-reassigning unaccepted tickets, plus completion photo proof & 1–5★ resident ratings",
+      "Zero-friction identity with one-tap phone OTP and cryptographic signed Magic Links (/worker/task?token=...) for passwordless field-worker execution",
+      "Community Feed, Pinned Notices, Event RSVPs, Resident Marketplace, and native Android APK packaged with Capacitor 8 (offline caching + push notifications)",
+    ],
+    href: "https://nivaasa-nu.vercel.app/",
+    repoHref: "https://github.com/akashkus121/Nivaasa",
+    slides: [
+      {
+        src: nivaasaGatehouse,
+        label: "GATEHOUSE",
+        caption: "Exclusive Security console with occupied-flat validation & instant admission",
+      },
+      {
+        src: nivaasaSla,
+        label: "15M SLA & OPS",
+        caption: "Skill-matched dispatch, 15-min SLA escalation & photo resolution proof",
+      },
+      {
+        src: nivaasaMobile,
+        label: "MOBILE & FEED",
+        caption: "Capacitor 8 Android doorbell approvals, community notices & marketplace",
+      },
+    ],
   },
 ];
 
 /* ------------------------------------------------------------------ */
-/*  UTILITIES                                                           */
+/*  UTILITIES                                                          */
 /* ------------------------------------------------------------------ */
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -121,7 +250,7 @@ function Reveal({
   className?: string;
   delay?: number;
 }) {
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
   const reduced = useReducedMotion();
 
@@ -139,7 +268,7 @@ function Reveal({
           obs.disconnect();
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.1 }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -159,10 +288,11 @@ function CornerMark({ style = {} }: { style?: React.CSSProperties }) {
       height="14"
       viewBox="0 0 14 14"
       fill="none"
-      style={{ position: "absolute", ...style }}
+      aria-hidden="true"
+      style={{ position: "absolute", pointerEvents: "none", ...style }}
     >
-      <line x1="7" y1="0" x2="7" y2="14" stroke={palette.lineBright} strokeWidth="1" opacity="0.55" />
-      <line x1="0" y1="7" x2="14" y2="7" stroke={palette.lineBright} strokeWidth="1" opacity="0.55" />
+      <line x1="7" y1="0" x2="7" y2="14" stroke={palette.lineBright} strokeWidth="1" opacity="0.65" />
+      <line x1="0" y1="7" x2="14" y2="7" stroke={palette.lineBright} strokeWidth="1" opacity="0.65" />
     </svg>
   );
 }
@@ -179,8 +309,8 @@ function SheetHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="mb-10 md:mb-14">
-      <div className="flex items-center gap-3 mb-4">
+    <div className="mb-8 md:mb-12">
+      <div className="flex items-center gap-3 mb-3">
         <span
           style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.25em" }}
           className="text-xs"
@@ -197,12 +327,15 @@ function SheetHeader({
       </div>
       <h2
         style={{ color: palette.text, fontFamily: display }}
-        className="text-3xl md:text-4xl font-semibold"
+        className="text-2xl sm:text-3xl md:text-4xl font-semibold"
       >
         {title}
       </h2>
       {subtitle && (
-        <p style={{ color: palette.muted, fontFamily: body }} className="mt-4 max-w-2xl text-sm md:text-base leading-relaxed">
+        <p
+          style={{ color: palette.muted, fontFamily: body }}
+          className="mt-3 max-w-2xl text-sm md:text-base leading-relaxed"
+        >
           {subtitle}
         </p>
       )}
@@ -211,14 +344,32 @@ function SheetHeader({
 }
 
 /* ------------------------------------------------------------------ */
-/*  MAIN COMPONENT                                                      */
+/*  MAIN COMPONENT                                                     */
 /* ------------------------------------------------------------------ */
 export default function Portfolio() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSheet, setActiveSheet] = useState("about");
+  const [sceneMode, setSceneMode] = useState<SceneMode>("ambient");
+  const [resetSignal, setResetSignal] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [selectedSkillCat, setSelectedSkillCat] = useState("All");
+  const [skillView, setSkillView] = useState<"deck" | "table">("deck");
 
   useEffect(() => {
     document.title = "Akash Kushwaha — Full-Stack Software Engineer";
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const maxScroll = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1
+      );
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / maxScroll)));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -231,7 +382,7 @@ export default function Portfolio() {
           if (entry.isIntersecting) setActiveSheet(entry.target.id);
         });
       },
-      { rootMargin: "-40% 0px -50% 0px" }
+      { rootMargin: "-35% 0px -55% 0px" }
     );
     sections.forEach((s) => obs.observe(s));
     return () => obs.disconnect();
@@ -239,80 +390,63 @@ export default function Portfolio() {
 
   const scrollTo = (id: string) => {
     setMobileOpen(false);
+    setSceneMode("ambient");
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const filteredSkills =
+    selectedSkillCat === "All"
+      ? skills
+      : skills.filter((s) => s.cat === selectedSkillCat);
+
+  const isInteractive3D = sceneMode !== "ambient";
+
   return (
     <div
-      className="grid-paper min-h-screen w-full"
+      className="grid-paper relative min-h-screen w-full overflow-x-hidden"
       style={{ backgroundColor: palette.ink, fontFamily: body }}
     >
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+      {/* ---------------------------------------------------------- 3D WEBGL SCENE */}
+      <Suspense fallback={null}>
+        <BlueprintScene3D
+          mode={sceneMode}
+          resetSignal={resetSignal}
+          scrollProgress={scrollProgress}
+        />
+      </Suspense>
 
-        .grid-paper {
-          background-color: ${palette.ink};
-          background-image:
-            linear-gradient(rgba(94,200,222,0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(94,200,222,0.05) 1px, transparent 1px),
-            linear-gradient(rgba(94,200,222,0.10) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(94,200,222,0.10) 1px, transparent 1px);
-          background-size: 24px 24px, 24px 24px, 96px 96px, 96px 96px;
-        }
-        .reveal {
-          opacity: 0;
-          transform: translateY(18px);
-          transition: opacity 0.7s ease, transform 0.7s ease;
-        }
-        .reveal.show { opacity: 1; transform: none; }
-
-        .card-corners::before,
-        .card-corners::after { content: ""; }
-
-        .proj-card { position: relative; transition: transform .3s ease, border-color .3s ease, background-color .3s ease; }
-        .proj-card:hover { transform: translateY(-4px); background-color: ${palette.panelAlt}; }
-
-        .bracket { position: absolute; width: 18px; height: 18px; opacity: 0; transition: opacity .3s ease; }
-        .proj-card:hover .bracket { opacity: 1; }
-
-        a:focus-visible, button:focus-visible {
-          outline: 2px solid ${palette.lineBright};
-          outline-offset: 2px;
-        }
-
-        ::selection { background: ${palette.amber}; color: ${palette.ink}; }
-
-        @media (prefers-reduced-motion: reduce) {
-          .reveal { transition: none; opacity: 1; transform: none; }
-          .proj-card:hover { transform: none; }
-        }
-      `}</style>
-
-      {/* ---------------------------------------------------------- NAV */}
+      {/* ---------------------------------------------------------- FIXED NAVBAR */}
       <header
-        className="sticky top-0 z-40 backdrop-blur"
-        style={{ backgroundColor: "rgba(10,26,46,0.85)", borderBottom: `1px solid ${palette.line}33` }}
+        className="fixed top-0 inset-x-0 z-50 backdrop-blur-xl pointer-events-auto"
+        style={{
+          backgroundColor: "rgba(10, 26, 46, 0.88)",
+          borderBottom: `1px solid ${palette.line}44`,
+        }}
       >
-        <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 h-16 flex items-center justify-between">
           <button
+            type="button"
             onClick={() => scrollTo("hero")}
             style={{ fontFamily: mono, color: palette.lineBright }}
-            className="text-sm tracking-widest"
+            className="text-sm tracking-widest flex items-center gap-2 hover:opacity-85 transition-opacity"
           >
-            [ AK&nbsp;/&nbsp;01 ]
+            <span className="h-2 w-2 rounded-full bg-[#F2A65A] animate-pulse" />
+            <span>[ AK&nbsp;/&nbsp;3D ]</span>
           </button>
 
           <nav className="hidden md:flex items-center gap-1">
             {sheets.map((s) => (
               <button
+                type="button"
                 key={s.id}
                 onClick={() => scrollTo(s.id)}
                 style={{
                   fontFamily: mono,
                   color: activeSheet === s.id ? palette.amber : palette.muted,
                   letterSpacing: "0.12em",
+                  backgroundColor: activeSheet === s.id ? "rgba(242,166,90,0.1)" : "transparent",
                 }}
-                className="text-xs px-3 py-2 rounded transition-colors hover:text-white"
+                className="text-xs px-3 py-2 rounded-sm transition-colors hover:text-white"
               >
                 {s.num}·{s.label}
               </button>
@@ -320,14 +454,15 @@ export default function Portfolio() {
             <a
               href="mailto:908akashkushwaha@gmail.com"
               style={{ borderColor: palette.amber, color: palette.amber, fontFamily: mono }}
-              className="ml-2 text-xs px-3 py-2 border rounded-sm hover:bg-white/5 transition-colors"
+              className="ml-2 text-xs px-3.5 py-2 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
             >
               CONTACT →
             </a>
           </nav>
 
           <button
-            className="md:hidden"
+            type="button"
+            className="md:hidden p-2 -mr-2"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -339,419 +474,954 @@ export default function Portfolio() {
           </button>
         </div>
 
+        {/* Fixed Scroll Progress Telemetry Line */}
+        <div className="h-[2px] w-full bg-[#3D6E8F]/20">
+          <div
+            className="h-full transition-[width] duration-75"
+            style={{
+              width: `${Math.round(scrollProgress * 100)}%`,
+              background: `linear-gradient(90deg, ${palette.lineBright}, ${palette.amber})`,
+            }}
+          />
+        </div>
+
         {mobileOpen && (
           <div
-            className="md:hidden px-5 pb-5 flex flex-col gap-1"
+            className="md:hidden px-5 pb-5 flex flex-col gap-1 bg-[#0A1A2E]/95 backdrop-blur-xl"
             style={{ borderTop: `1px solid ${palette.line}33` }}
           >
             {sheets.map((s) => (
               <button
+                type="button"
                 key={s.id}
                 onClick={() => scrollTo(s.id)}
-                style={{ fontFamily: mono, color: palette.muted }}
+                style={{
+                  fontFamily: mono,
+                  color: activeSheet === s.id ? palette.amber : palette.muted,
+                  borderColor: `${palette.line}25`,
+                }}
                 className="text-left text-sm py-3 border-b"
               >
                 <span style={{ color: palette.amber }}>{s.num}</span> — {s.label}
               </button>
             ))}
+            <a
+              href="mailto:908akashkushwaha@gmail.com"
+              style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+              className="mt-3 text-center text-xs font-semibold py-3 rounded-sm"
+            >
+              EMAIL AKASH →
+            </a>
           </div>
         )}
       </header>
 
-      {/* ---------------------------------------------------------- HERO */}
-      <section id="hero" className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-24 pb-20">
-        <Reveal>
-          <div
-            className="relative"
-            style={{ border: `1px solid ${palette.line}55`, backgroundColor: palette.panel }}
-          >
-            <CornerMark style={{ top: -7, left: -7 }} />
-            <CornerMark style={{ top: -7, right: -7 }} />
-            <CornerMark style={{ bottom: -7, left: -7 }} />
-            <CornerMark style={{ bottom: -7, right: -7 }} />
+      {/* Interactive 3D HUD Notice when Orbit/Pan is active */}
+      {isInteractive3D && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border backdrop-blur-md flex items-center gap-2 shadow-lg pointer-events-none"
+          style={{
+            backgroundColor: "rgba(10, 26, 46, 0.88)",
+            borderColor: `${palette.amber}80`,
+            fontFamily: mono,
+          }}
+        >
+          <span className="h-2 w-2 rounded-full bg-[#F2A65A] animate-pulse" />
+          <span className="text-[11px] text-[#EAF0F6]">
+            {sceneMode === "pan"
+              ? "3D PAN ACTIVE — DRAG TO PAN SCENE · SCROLL TO ZOOM"
+              : "3D ORBIT ACTIVE — DRAG TO ROTATE · SHIFT+DRAG TO PAN"}
+          </span>
+        </div>
+      )}
 
-            <div className="p-6 md:p-12">
-              <p
-                style={{ color: palette.lineBright, fontFamily: mono, letterSpacing: "0.25em" }}
-                className="text-xs mb-6"
-              >
-                PROJECT: CAREER — MECHANICAL ENGINEERING → SOFTWARE ENGINEERING
-              </p>
-              <h1
-                style={{ color: palette.text, fontFamily: display }}
-                className="text-4xl sm:text-5xl md:text-6xl font-semibold leading-[1.05]"
-              >
-                Akash Kushwaha
-              </h1>
-              <p
-                style={{ color: palette.muted, fontFamily: body }}
-                className="mt-5 text-base md:text-lg max-w-2xl leading-relaxed"
-              >
-                Full-stack software engineer building production systems with{" "}
-                <span style={{ color: palette.text }}>ASP.NET Core</span>,{" "}
-                <span style={{ color: palette.text }}>React</span> and{" "}
-                <span style={{ color: palette.text }}>TypeScript</span> — shipping payment
-                integrations, REST APIs and real-time features at Sigmoss Systems.
-              </p>
+      {/* Floating 3D Viewport Controller Dock */}
+      <div
+        className="fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1.5 rounded-md border backdrop-blur-xl shadow-2xl"
+        style={{
+          backgroundColor: "rgba(10, 26, 46, 0.88)",
+          borderColor: `${palette.lineBright}50`,
+          fontFamily: mono,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setSceneMode("ambient")}
+          title="Scroll mode (automatic 3D parallax)"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] transition-colors"
+          style={{
+            backgroundColor: sceneMode === "ambient" ? "rgba(94,200,222,0.18)" : "transparent",
+            color: sceneMode === "ambient" ? palette.lineBright : palette.muted,
+          }}
+        >
+          <Box size={13} />
+          <span className="hidden sm:inline">AUTO</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSceneMode((m) => (m === "orbit" ? "ambient" : "orbit"))}
+          title="Orbit 3D scene"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] transition-colors"
+          style={{
+            backgroundColor: sceneMode === "orbit" ? "rgba(242,166,90,0.2)" : "transparent",
+            color: sceneMode === "orbit" ? palette.amber : palette.muted,
+          }}
+        >
+          <Orbit size={13} />
+          <span>ORBIT</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSceneMode((m) => (m === "pan" ? "ambient" : "pan"))}
+          title="Pan 3D scene"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] transition-colors"
+          style={{
+            backgroundColor: sceneMode === "pan" ? "rgba(242,166,90,0.2)" : "transparent",
+            color: sceneMode === "pan" ? palette.amber : palette.muted,
+          }}
+        >
+          <Move size={13} />
+          <span>PAN IT</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setResetSignal((n) => n + 1)}
+          aria-label="Reset 3D camera"
+          title="Reset 3D camera"
+          className="p-1.5 rounded text-[#8CA0B8] hover:text-white transition-colors"
+        >
+          <RotateCcw size={13} />
+        </button>
+      </div>
 
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href="mailto:908akashkushwaha@gmail.com"
-                  style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
-                  className="inline-flex items-center gap-2 text-sm font-medium px-5 py-3 rounded-sm hover:opacity-90 transition-opacity"
-                >
-                  <Mail size={16} /> EMAIL ME
-                </a>
-                <button
-                  onClick={() => scrollTo("projects")}
-                  style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
-                  className="inline-flex items-center gap-2 text-sm px-5 py-3 border rounded-sm hover:border-white transition-colors"
-                >
-                  VIEW PROJECTS <ArrowUpRight size={15} />
-                </button>
+      {/* Main Content Wrapper (fades slightly when actively orbiting/panning 3D world) */}
+      <div
+        className={`relative z-10 pt-16 transition-opacity duration-300 ${
+          isInteractive3D ? "pointer-events-none opacity-30" : "opacity-100"
+        }`}
+      >
+        {/* ---------------------------------------------------------- HERO */}
+        <section id="hero" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-8 sm:pt-12 md:pt-16 pb-16">
+          <Reveal>
+            <div
+              className="relative backdrop-blur-md shadow-2xl"
+              style={{
+                border: `1px solid ${palette.line}60`,
+                backgroundColor: palette.panel,
+              }}
+            >
+              <CornerMark style={{ top: -7, left: -7 }} />
+              <CornerMark style={{ top: -7, right: -7 }} />
+              <CornerMark style={{ bottom: -7, left: -7 }} />
+              <CornerMark style={{ bottom: -7, right: -7 }} />
+
+              <div className="p-5 sm:p-8 md:p-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                {/* Left Column: Intro & CTAs */}
+                <div className="lg:col-span-7 order-2 lg:order-1">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border mb-5"
+                    style={{
+                      borderColor: `${palette.lineBright}45`,
+                      backgroundColor: "rgba(94,200,222,0.08)",
+                    }}
+                  >
+                    <Sparkles size={13} color={palette.amber} />
+                    <span
+                      style={{ color: palette.lineBright, fontFamily: mono, letterSpacing: "0.18em" }}
+                      className="text-[10px] sm:text-xs"
+                    >
+                      FULL-STACK SOFTWARE ENGINEER · .NET &amp; REACT
+                    </span>
+                  </div>
+
+                  <h1
+                    style={{ color: palette.text, fontFamily: display }}
+                    className="text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.04] tracking-tight"
+                  >
+                    Akash Kushwaha
+                  </h1>
+
+                  <p
+                    style={{ color: palette.muted, fontFamily: body }}
+                    className="mt-5 text-sm sm:text-base md:text-lg max-w-2xl leading-relaxed"
+                  >
+                    Full-stack software engineer building production systems with{" "}
+                    <span style={{ color: palette.text }} className="font-medium">ASP.NET Core</span>,{" "}
+                    <span style={{ color: palette.text }} className="font-medium">React</span> and{" "}
+                    <span style={{ color: palette.text }} className="font-medium">TypeScript</span> —
+                    shipping payment integrations, REST APIs and real-time features at Sigmoss Systems.
+                  </p>
+
+                  <div className="mt-7 flex flex-wrap gap-3">
+                    <a
+                      href="mailto:908akashkushwaha@gmail.com"
+                      style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-5 py-3 rounded-sm hover:opacity-90 transition-opacity"
+                    >
+                      <Mail size={16} /> EMAIL ME
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => scrollTo("projects")}
+                      style={{ borderColor: palette.lineBright, color: palette.text, fontFamily: mono }}
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm px-5 py-3 border rounded-sm hover:bg-[#5EC8DE]/10 transition-colors"
+                    >
+                      VIEW PROJECTS <ArrowUpRight size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSceneMode("pan")}
+                      style={{ borderColor: `${palette.line}80`, color: palette.lineBright, fontFamily: mono }}
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-3 border rounded-sm hover:border-[#F2A65A] hover:text-[#F2A65A] transition-colors"
+                    >
+                      <Move size={15} /> PAN 3D STAGE
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right Column: Akash's Portrait in 3D Holographic CAD Frame */}
+                <div className="lg:col-span-5 order-1 lg:order-2 flex justify-center">
+                  <TiltCard3D maxTilt={11} className="w-full max-w-[300px] sm:max-w-[340px]">
+                    <div
+                      className="animate-float-3d relative p-3 rounded-sm border shadow-2xl"
+                      style={{
+                        borderColor: `${palette.lineBright}65`,
+                        backgroundColor: "rgba(10, 26, 46, 0.85)",
+                        boxShadow: "0 24px 60px -15px rgba(94, 200, 222, 0.22)",
+                      }}
+                    >
+                      {/* CAD Corner Brackets */}
+                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 border-t-2 border-l-2 border-[#F2A65A]" />
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 border-t-2 border-r-2 border-[#F2A65A]" />
+                      <span className="absolute -bottom-1.5 -left-1.5 w-4 h-4 border-b-2 border-l-2 border-[#F2A65A]" />
+                      <span className="absolute -bottom-1.5 -right-1.5 w-4 h-4 border-b-2 border-r-2 border-[#F2A65A]" />
+
+                      {/* Portrait Viewport */}
+                      <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-[2px] border border-[#3D6E8F]/45 bg-[#071323]">
+                        <img
+                          src={akashPhoto}
+                          alt="Akash Kushwaha — Full-Stack Software Engineer"
+                          className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-105"
+                        />
+                        {/* Animated blueprint scanner line */}
+                        <div
+                          aria-hidden="true"
+                          className="animate-scanline pointer-events-none absolute inset-x-0 h-10"
+                          style={{
+                            background:
+                              "linear-gradient(180deg, transparent, rgba(94, 200, 222, 0.26), transparent)",
+                          }}
+                        />
+                        {/* Bottom Vignette */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+                          style={{
+                            background: "linear-gradient(180deg, transparent, rgba(10,26,46,0.9))",
+                          }}
+                        />
+                        {/* Floating 3D Status Overlay */}
+                        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                          <span
+                            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm text-[10px] font-mono backdrop-blur-md border"
+                            style={{
+                              backgroundColor: "rgba(10, 26, 46, 0.8)",
+                              borderColor: `${palette.lineBright}50`,
+                              color: palette.lineBright,
+                            }}
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            OPEN TO WORK
+                          </span>
+                          <span
+                            className="text-[10px] font-mono px-2 py-1 rounded-sm border backdrop-blur-md"
+                            style={{
+                              backgroundColor: "rgba(10, 26, 46, 0.8)",
+                              borderColor: `${palette.amber}55`,
+                              color: palette.amber,
+                            }}
+                          >
+                            BLR · IN
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Frame Footer Readout */}
+                      <div className="mt-2.5 flex items-center justify-between text-[10px] font-mono text-[#8CA0B8]">
+                        <span>FIG 01 // A. KUSHWAHA</span>
+                        <span style={{ color: palette.lineBright }}>REV 2026</span>
+                      </div>
+                    </div>
+                  </TiltCard3D>
+                </div>
+              </div>
+
+              {/* Title block strip */}
+              <div
+                className="grid grid-cols-2 md:grid-cols-4 border-t"
+                style={{ borderColor: `${palette.line}55` }}
+              >
+                {[
+                  { k: "ENGINEER", v: "A. Kushwaha" },
+                  { k: "LOCATION", v: "Bangalore, IN" },
+                  { k: "STATUS", v: "Open to work" },
+                  { k: "SECTION", v: "01 / 06" },
+                ].map((c, i) => (
+                  <div
+                    key={c.k}
+                    className="px-4 sm:px-5 py-3.5 sm:py-4"
+                    style={{
+                      borderLeft: i % 2 === 1 || i % 4 === 0 ? "none" : `1px solid ${palette.line}33`,
+                      borderTop: i >= 2 ? `1px solid ${palette.line}33` : "none",
+                    }}
+                  >
+                    <p
+                      style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
+                      className="text-[10px]"
+                    >
+                      {c.k}
+                    </p>
+                    <p style={{ color: palette.text, fontFamily: mono }} className="text-xs sm:text-sm mt-1">
+                      {c.v}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
+          </Reveal>
+        </section>
 
-            {/* title block strip */}
-            <div
-              className="grid grid-cols-2 md:grid-cols-4 border-t"
-              style={{ borderColor: `${palette.line}55` }}
-            >
-              {[
-                { k: "DRAWN BY", v: "A. Kushwaha" },
-                { k: "LOCATION", v: "Bangalore, IN" },
-                { k: "STATUS", v: "Open to work" },
-                { k: "SHEET", v: "01 / 06" },
-              ].map((c, i) => (
+        {/* ---------------------------------------------------------- ABOUT */}
+        <section id="about" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
+          <Reveal>
+            <SheetHeader num="01" label="ABOUT" title="Engineering mindset" />
+          </Reveal>
+          <Reveal delay={80}>
+            <div className="grid md:grid-cols-3 gap-6 md:gap-10">
+              <div
+                className="md:col-span-2 space-y-5 p-6 sm:p-8 backdrop-blur-md"
+                style={{
+                  color: palette.text,
+                  fontFamily: body,
+                  border: `1px solid ${palette.line}45`,
+                  backgroundColor: palette.panel,
+                }}
+              >
+                <p className="leading-relaxed text-sm sm:text-base">
+                  Akash is a{" "}
+                  <span style={{ color: palette.lineBright }} className="font-medium">
+                    Full-Stack Software Engineer
+                  </span>{" "}
+                  focused on building resilient, low-latency web and mobile platforms. He approaches
+                  software architecture with first-principles discipline — tracing data flows end to
+                  end, eliminating query and network bottlenecks, and designing fault-tolerant
+                  services that stay reliable under real production load.
+                </p>
+                <p className="leading-relaxed text-sm sm:text-base">
+                  At Sigmoss Systems, he builds across{" "}
+                  <span style={{ color: palette.text }} className="font-medium">ASP.NET Core</span> and{" "}
+                  <span style={{ color: palette.text }} className="font-medium">.NET Framework 4.x</span>,
+                  shipping payment integrations, QR ordering systems, and high-performance REST APIs.
+                  Outside work, he architects full-stack products like{" "}
+                  <span style={{ color: palette.text }} className="font-medium">Lumina Atelier</span> and{" "}
+                  <span style={{ color: palette.text }} className="font-medium">Nivaasa</span> — combining
+                  Upstash Redis message queues, real-time SSE/SignalR streams, and Capacitor mobile apps.
+                </p>
+              </div>
+
+              <TiltCard3D maxTilt={7}>
                 <div
-                  key={c.k}
-                  className="px-5 py-4"
+                  className="p-6 space-y-4 h-full backdrop-blur-md"
                   style={{
-                    borderLeft: i % 2 === 1 || i % 4 === 0 ? "none" : `1px solid ${palette.line}33`,
-                    borderTop: i >= 2 ? `1px solid ${palette.line}33` : "none",
+                    border: `1px solid ${palette.line}50`,
+                    backgroundColor: palette.panel,
                   }}
                 >
-                  <p style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }} className="text-[10px]">
-                    {c.k}
+                  <p
+                    style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.15em" }}
+                    className="text-[11px]"
+                  >
+                    SYSTEM PROFILE
                   </p>
-                  <p style={{ color: palette.text, fontFamily: mono }} className="text-sm mt-1">
-                    {c.v}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* ---------------------------------------------------------- ABOUT */}
-      <section id="about" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <Reveal>
-          <SheetHeader num="01" label="ABOUT" title="Origin & approach" />
-        </Reveal>
-        <Reveal delay={80}>
-          <div className="grid md:grid-cols-3 gap-8 md:gap-12">
-            <div className="md:col-span-2 space-y-5" style={{ color: palette.text, fontFamily: body }}>
-              <p className="leading-relaxed">
-                Akash started in <span style={{ color: palette.lineBright }}>Mechanical Engineering</span>,
-                then rebuilt his career from the ground up through self-study and project-based
-                learning. That path shapes how he works today: he treats a codebase the way he'd
-                treat a mechanical system — trace the forces, understand every joint, then improve
-                it deliberately rather than by guesswork.
-              </p>
-              <p className="leading-relaxed">
-                Now a full-stack engineer at Sigmoss Systems, he works across{" "}
-                <span style={{ color: palette.text }}>ASP.NET Core</span> and legacy{" "}
-                <span style={{ color: palette.text }}>.NET Framework 4.x</span> codebases,
-                shipping payment integrations, ordering systems and REST APIs used in production.
-                He's most energized by problems with a clear before/after — a slow query made
-                fast, a manual process made automatic, a fragile integration made reliable.
-              </p>
-            </div>
-
-            <div
-              className="p-6 space-y-4"
-              style={{ border: `1px solid ${palette.line}40`, backgroundColor: palette.panel }}
-            >
-              <p style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.15em" }} className="text-[11px]">
-                MATERIAL PROPERTIES
-              </p>
-              {[
-                ["Experience", "1+ year, professional"],
-                ["Core stack", ".NET · React · SQL Server"],
-                ["Background", "B.Tech, Mechanical Eng."],
-                ["Based in", "Bangalore, India"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 text-sm border-b pb-3" style={{ borderColor: `${palette.line}25` }}>
-                  <span style={{ color: palette.muted, fontFamily: mono }}>{k}</span>
-                  <span style={{ color: palette.text, fontFamily: mono }} className="text-right">{v}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* ---------------------------------------------------------- EXPERIENCE */}
-      <section id="experience" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <Reveal>
-          <SheetHeader
-            num="02"
-            label="EXPERIENCE"
-            title="Work order"
-            subtitle="One role, held since April 2025 — spanning payments, real-time ordering and production support across legacy and modern .NET."
-          />
-        </Reveal>
-        <Reveal delay={80}>
-          <div style={{ border: `1px solid ${palette.line}40`, backgroundColor: palette.panel }}>
-            <div
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-6 py-5 border-b"
-              style={{ borderColor: `${palette.line}33` }}
-            >
-              <div>
-                <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
-                  Software Engineer
-                </h3>
-                <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
-                  Sigmoss Systems Private Limited
-                </p>
-              </div>
-              <div className="flex flex-col sm:items-end gap-1">
-                <span style={{ color: palette.muted, fontFamily: mono }} className="text-xs">
-                  APR 2025 — PRESENT
-                </span>
-                <span style={{ color: palette.muted, fontFamily: mono }} className="text-xs flex items-center gap-1">
-                  <MapPin size={12} /> Bangalore, India
-                </span>
-              </div>
-            </div>
-
-            <ul className="px-6 py-6 space-y-4">
-              {[
-                "Integrated PhonePe and Paytm payment gateways into ASP.NET Web API — checksum verification, callback handling and idempotent payment processing for secure, reliable transactions.",
-                "Built a QR-based digital ordering system with React and ASP.NET Core, enabling contactless menu browsing and reducing order errors and customer wait time.",
-                "Built and optimized inventory and order management REST APIs with EF Core and LINQ — improved query performance through indexing and eliminated N+1 query patterns.",
-                "Worked across .NET Framework 4.x and ASP.NET Core simultaneously — debugging legacy MVC modules while shipping new Web API features.",
-                "Resolved production incidents through structured log analysis and root-cause investigation, reducing recurring errors and improving uptime.",
-              ].map((point, i) => (
-                <li key={i} className="flex gap-4">
-                  <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs pt-1 shrink-0">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span style={{ color: palette.text, fontFamily: body }} className="text-sm leading-relaxed">
-                    {point}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* ---------------------------------------------------------- PROJECTS */}
-      <section id="projects" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <Reveal>
-          <SheetHeader
-            num="03"
-            label="PROJECTS"
-            title="Selected builds"
-            subtitle="Independent projects built to learn, ship and stress-test ideas end to end."
-          />
-        </Reveal>
-        <div className="grid md:grid-cols-2 gap-6">
-          {projects.map((p, i) => (
-            <Reveal key={p.name} delay={i * 100}>
-              <div
-                className="proj-card p-6 h-full"
-                style={{ border: `1px solid ${palette.line}40`, backgroundColor: palette.panel }}
-              >
-                <span className="bracket" style={{ top: 8, left: 8, borderTop: `2px solid ${palette.amber}`, borderLeft: `2px solid ${palette.amber}` }} />
-                <span className="bracket" style={{ bottom: 8, right: 8, borderBottom: `2px solid ${palette.amber}`, borderRight: `2px solid ${palette.amber}` }} />
-
-                <div className="flex items-start justify-between gap-3">
-                  <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
-                    {p.name}
-                  </h3>
-                  <a href={p.href} aria-label={`Open ${p.name}`} style={{ color: palette.lineBright }}>
-                    <ExternalLink size={18} />
-                  </a>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {p.stack.map((t) => (
-                    <span
-                      key={t}
-                      style={{ color: palette.lineBright, borderColor: `${palette.lineBright}55`, fontFamily: mono }}
-                      className="text-[11px] px-2 py-1 border rounded-sm"
+                  {[
+                    ["Experience", "1+ year, production"],
+                    ["Core stack", ".NET 8/10 · React 19 · TS"],
+                    ["Data & Real-Time", "PostgreSQL · Redis · SSE"],
+                    ["Based in", "Bangalore, India"],
+                  ].map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="flex justify-between gap-4 text-xs sm:text-sm border-b pb-3"
+                      style={{ borderColor: `${palette.line}25` }}
                     >
-                      {t}
-                    </span>
+                      <span style={{ color: palette.muted, fontFamily: mono }}>{k}</span>
+                      <span style={{ color: palette.text, fontFamily: mono }} className="text-right">
+                        {v}
+                      </span>
+                    </div>
                   ))}
                 </div>
+              </TiltCard3D>
+            </div>
+          </Reveal>
+        </section>
 
-                <p style={{ color: palette.muted, fontFamily: body }} className="text-sm leading-relaxed mt-4">
-                  {p.blurb}
-                </p>
+        {/* ---------------------------------------------------------- EXPERIENCE */}
+        <section id="experience" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
+          <Reveal>
+            <SheetHeader
+              num="02"
+              label="EXPERIENCE"
+              title="Professional experience"
+              subtitle="Software Engineer since April 2025 — shipping payment gateways, real-time ordering, and production APIs across modern and legacy .NET."
+            />
+          </Reveal>
+          <Reveal delay={80}>
+            <TiltCard3D maxTilt={4}>
+              <div
+                className="backdrop-blur-md"
+                style={{ border: `1px solid ${palette.line}50`, backgroundColor: palette.panel }}
+              >
+                <div
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-5 border-b"
+                  style={{ borderColor: `${palette.line}33` }}
+                >
+                  <div>
+                    <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
+                      Software Engineer
+                    </h3>
+                    <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
+                      Sigmoss Systems Private Limited
+                    </p>
+                  </div>
+                  <div className="flex flex-col sm:items-end gap-1">
+                    <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
+                      APR 2025 — PRESENT
+                    </span>
+                    <span
+                      style={{ color: palette.muted, fontFamily: mono }}
+                      className="text-xs flex items-center gap-1"
+                    >
+                      <MapPin size={12} /> Bangalore, India
+                    </span>
+                  </div>
+                </div>
 
-                <ul className="mt-4 space-y-2">
-                  {p.points.map((pt) => (
-                    <li key={pt} style={{ color: palette.text, fontFamily: body }} className="text-sm flex gap-2">
-                      <span style={{ color: palette.amber }}>—</span>
-                      <span>{pt}</span>
+                <ul className="px-5 sm:px-6 py-6 space-y-4">
+                  {[
+                    "Integrated PhonePe and Paytm payment gateways into ASP.NET Web API — checksum verification, callback handling and idempotent payment processing for secure, reliable transactions.",
+                    "Built a QR-based digital ordering system with React and ASP.NET Core, enabling contactless menu browsing and reducing order errors and customer wait time.",
+                    "Built and optimized inventory and order management REST APIs with EF Core and LINQ — improved query performance through indexing and eliminated N+1 query patterns.",
+                    "Worked across .NET Framework 4.x and ASP.NET Core simultaneously — debugging legacy MVC modules while shipping new Web API features.",
+                    "Resolved production incidents through structured log analysis and root-cause investigation, reducing recurring errors and improving uptime.",
+                  ].map((point, i) => (
+                    <li key={i} className="flex gap-3 sm:gap-4">
+                      <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs pt-1 shrink-0">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span style={{ color: palette.text, fontFamily: body }} className="text-sm leading-relaxed">
+                        {point}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+            </TiltCard3D>
+          </Reveal>
+        </section>
 
-      {/* ---------------------------------------------------------- SKILLS / BOM */}
-      <section id="skills" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <Reveal>
-          <SheetHeader
-            num="04"
-            label="SKILLS"
-            title="SKills"
-            subtitle="Every part that goes into what Akash ships, listed the way a build sheet would list it."
-          />
-        </Reveal>
-        <Reveal delay={80}>
-          <div style={{ border: `1px solid ${palette.line}40`, backgroundColor: palette.panel }}>
-            <div
-              className="hidden sm:grid grid-cols-[70px_1fr_160px] px-6 py-3 border-b"
-              style={{ borderColor: `${palette.line}33`, fontFamily: mono }}
-            >
-              <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">ITEM</span>
-              <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">DESIGNATION</span>
-              <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">CATEGORY</span>
-            </div>
-            <div>
-              {skills.map((skill, i) => (
-                <div
-                  key={skill.name}
-                  className="grid grid-cols-[40px_1fr] sm:grid-cols-[70px_1fr_160px] px-6 py-3 items-center"
+        {/* ---------------------------------------------------------- PROJECTS */}
+        <section id="projects" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
+          <Reveal>
+            <SheetHeader
+              num="03"
+              label="PROJECTS"
+              title="Selected builds"
+              subtitle="Independent projects with moving 3D previews — drag to pan slides or open the full interactive Pan & Zoom inspector."
+            />
+          </Reveal>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+            {projects.map((p, i) => (
+              <Reveal key={p.name} delay={i * 100}>
+                <TiltCard3D maxTilt={6} className="h-full">
+                  <div
+                    className="group relative p-5 sm:p-6 h-full flex flex-col backdrop-blur-md transition-colors duration-300"
+                    style={{
+                      border: `1px solid ${palette.line}55`,
+                      backgroundColor: palette.panel,
+                    }}
+                  >
+                    <CornerMark style={{ top: -6, left: -6 }} />
+                    <CornerMark style={{ top: -6, right: -6 }} />
+                    <CornerMark style={{ bottom: -6, left: -6 }} />
+                    <CornerMark style={{ bottom: -6, right: -6 }} />
+
+                    {/* Header */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span
+                          className="text-[10px] font-mono tracking-widest block mb-1"
+                          style={{ color: palette.amber }}
+                        >
+                          BUILD {String(i + 1).padStart(2, "0")} // MOVING PREVIEW
+                        </span>
+                        <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
+                          {p.name}
+                        </h3>
+                      </div>
+                      <a
+                        href={p.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open ${p.name}`}
+                        className="p-2 rounded-sm border transition-colors hover:bg-[#5EC8DE]/15 shrink-0"
+                        style={{
+                          color: palette.lineBright,
+                          borderColor: `${palette.lineBright}45`,
+                        }}
+                      >
+                        <ExternalLink size={17} />
+                      </a>
+                    </div>
+
+                    {/* Stack Pills */}
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      {p.stack.map((t) => (
+                        <span
+                          key={t}
+                          style={{
+                            color: palette.lineBright,
+                            borderColor: `${palette.lineBright}45`,
+                            fontFamily: mono,
+                          }}
+                          className="text-[11px] px-2 py-0.5 border rounded-sm bg-[#0A1A2E]/60"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Moving Project Image Gallery + Pan/Zoom Inspector */}
+                    <MovingProjectGallery
+                      projectName={p.name}
+                      slides={p.slides}
+                      accentColor={palette.lineBright}
+                      amberColor={palette.amber}
+                    />
+
+                    {/* Architecture Pipeline Flow */}
+                    <div
+                      className="mb-4 p-2.5 rounded-sm border bg-[#071323]/75"
+                      style={{ borderColor: `${palette.line}40` }}
+                    >
+                      <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono tracking-wider" style={{ color: palette.amber }}>
+                        <GitBranch size={11} />
+                        <span>SYSTEM FLOW</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {p.pipeline.map((step, sIdx) => (
+                          <React.Fragment key={step}>
+                            <span
+                              className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
+                              style={{
+                                borderColor: `${palette.lineBright}38`,
+                                backgroundColor: "rgba(15, 36, 64, 0.85)",
+                                color: palette.text,
+                              }}
+                            >
+                              {step}
+                            </span>
+                            {sIdx < p.pipeline.length - 1 && (
+                              <span className="text-[10px] font-mono" style={{ color: palette.amber }}>
+                                →
+                              </span>
+                            )}
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Blurb & Points */}
+                    <p style={{ color: palette.muted, fontFamily: body }} className="text-sm leading-relaxed">
+                      {p.blurb}
+                    </p>
+
+                    <ul className="mt-4 space-y-2 flex-1">
+                      {p.points.map((pt) => (
+                        <li key={pt} style={{ color: palette.text, fontFamily: body }} className="text-xs sm:text-sm flex gap-2">
+                          <span style={{ color: palette.amber }} className="shrink-0">
+                            —
+                          </span>
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-5 pt-4 border-t flex flex-wrap items-center justify-between gap-2" style={{ borderColor: `${palette.line}33` }}>
+                      <span className="text-[11px] font-mono text-[#8CA0B8]">
+                        {p.slides.length} LIVE FRAMES · DRAG OR CLICK PAN IT
+                      </span>
+                      <div className="flex items-center gap-4">
+                        {p.repoHref && (
+                          <a
+                            href={p.repoHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-mono hover:underline"
+                            style={{ color: palette.lineBright }}
+                          >
+                            <Github size={13} /> SOURCE
+                          </a>
+                        )}
+                        <a
+                          href={p.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-mono hover:underline"
+                          style={{ color: palette.amber }}
+                        >
+                          LIVE DEMO <ArrowUpRight size={14} />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </TiltCard3D>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------- SKILLS / 3D DECK & BOM */}
+        <section id="skills" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
+          <Reveal>
+            <SheetHeader
+              num="04"
+              label="SKILLS"
+              title="Skills & Tech Stack"
+              subtitle="Every component that goes into what Akash ships — inspect as a 3D spatial deck or switch to the engineering BOM table."
+            />
+          </Reveal>
+          <Reveal delay={80}>
+            {/* Category Filter Bar + View Switcher */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+              <div className="flex flex-wrap gap-2">
+                {skillCategories.map((cat) => {
+                  const active = selectedSkillCat === cat;
+                  return (
+                    <button
+                      type="button"
+                      key={cat}
+                      onClick={() => setSelectedSkillCat(cat)}
+                      style={{
+                        fontFamily: mono,
+                        borderColor: active ? palette.amber : `${palette.line}50`,
+                        backgroundColor: active ? "rgba(242,166,90,0.16)" : palette.panel,
+                        color: active ? palette.amber : palette.muted,
+                      }}
+                      className="text-xs px-3 py-1.5 border rounded-sm transition-colors hover:text-white"
+                    >
+                      {cat.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className="inline-flex items-center p-1 rounded-sm border self-start sm:self-auto"
+                style={{
+                  borderColor: `${palette.line}55`,
+                  backgroundColor: palette.panel,
+                  fontFamily: mono,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSkillView("deck")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
                   style={{
-                    borderBottom: i === skills.length - 1 ? "none" : `1px solid ${palette.line}22`,
-                    backgroundColor: i % 2 === 1 ? "rgba(255,255,255,0.015)" : "transparent",
+                    backgroundColor: skillView === "deck" ? "rgba(94,200,222,0.18)" : "transparent",
+                    color: skillView === "deck" ? palette.lineBright : palette.muted,
                   }}
                 >
-                  <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">{skill.item}</span>
-                  <span style={{ color: palette.text, fontFamily: body }} className="text-sm">{skill.name}</span>
-                  <span
-                    style={{ color: palette.lineBright, fontFamily: mono }}
-                    className="text-[11px] mt-1 sm:mt-0 col-span-2 sm:col-span-1"
-                  >
-                    {skill.cat}
+                  <Layers size={12} /> 3D DECK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSkillView("table")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
+                  style={{
+                    backgroundColor: skillView === "table" ? "rgba(94,200,222,0.18)" : "transparent",
+                    color: skillView === "table" ? palette.lineBright : palette.muted,
+                  }}
+                >
+                  <Table2 size={12} /> BOM TABLE
+                </button>
+              </div>
+            </div>
+
+            {skillView === "deck" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {skillCategories
+                  .filter((cat) => cat !== "All" && (selectedSkillCat === "All" || selectedSkillCat === cat))
+                  .map((cat) => {
+                    const items = skills.filter((s) => s.cat === cat);
+                    const meta = skillDeckMeta[cat];
+                    return (
+                      <TiltCard3D key={cat} maxTilt={7} className="h-full">
+                        <div
+                          className="relative p-5 h-full flex flex-col backdrop-blur-md"
+                          style={{
+                            border: `1px solid ${palette.line}55`,
+                            backgroundColor: palette.panel,
+                          }}
+                        >
+                          <CornerMark style={{ top: -5, left: -5 }} />
+                          <CornerMark style={{ top: -5, right: -5 }} />
+                          <CornerMark style={{ bottom: -5, left: -5 }} />
+                          <CornerMark style={{ bottom: -5, right: -5 }} />
+
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span
+                              className="text-[10px] font-mono tracking-widest"
+                              style={{ color: palette.amber }}
+                            >
+                              {meta.code} // {items.length} ITEMS
+                            </span>
+                            <span
+                              className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
+                              style={{
+                                borderColor: `${palette.lineBright}40`,
+                                color: palette.lineBright,
+                              }}
+                            >
+                              {cat.toUpperCase()}
+                            </span>
+                          </div>
+
+                          <h3
+                            style={{ color: palette.text, fontFamily: display }}
+                            className="text-lg font-semibold"
+                          >
+                            {cat}
+                          </h3>
+                          <p
+                            style={{ color: palette.muted, fontFamily: body }}
+                            className="text-xs mt-1 mb-4 leading-relaxed"
+                          >
+                            {meta.summary}
+                          </p>
+
+                          <div className="flex flex-wrap gap-2 mt-auto">
+                            {items.map((skill) => (
+                              <div
+                                key={skill.item}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border text-xs"
+                                style={{
+                                  borderColor: `${palette.line}45`,
+                                  backgroundColor: "rgba(10, 26, 46, 0.72)",
+                                }}
+                              >
+                                <span
+                                  style={{ color: palette.amber, fontFamily: mono }}
+                                  className="text-[10px]"
+                                >
+                                  {skill.item}
+                                </span>
+                                <span style={{ color: palette.text, fontFamily: body }}>
+                                  {skill.name}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </TiltCard3D>
+                    );
+                  })}
+              </div>
+            ) : (
+              <div
+                className="backdrop-blur-md"
+                style={{ border: `1px solid ${palette.line}45`, backgroundColor: palette.panel }}
+              >
+                <div
+                  className="hidden sm:grid grid-cols-[70px_1fr_160px] px-6 py-3 border-b"
+                  style={{ borderColor: `${palette.line}33`, fontFamily: mono }}
+                >
+                  <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
+                    ITEM
+                  </span>
+                  <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
+                    DESIGNATION
+                  </span>
+                  <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
+                    CATEGORY
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* ---------------------------------------------------------- EDUCATION */}
-      <section id="education" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <Reveal>
-          <SheetHeader num="05" label="EDUCATION" title="Foundation" />
-        </Reveal>
-        <Reveal delay={80}>
-          <div
-            className="p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            style={{ border: `1px solid ${palette.line}40`, backgroundColor: palette.panel }}
-          >
-            <div>
-              <h3 style={{ color: palette.text, fontFamily: display }} className="text-lg font-semibold">
-                B.Tech. in Mechanical Engineering
-              </h3>
-              <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
-                Madan Mohan Malaviya University of Technology
-              </p>
-              <p style={{ color: palette.muted, fontFamily: mono }} className="text-xs mt-1 flex items-center gap-1">
-                <MapPin size={12} /> Gorakhpur, UP
-              </p>
-            </div>
-            <div className="flex gap-8">
-              <div>
-                <p style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }} className="text-[10px]">CGPA</p>
-                <p style={{ color: palette.text, fontFamily: mono }} className="text-lg mt-1">7.05 / 10</p>
+                <div>
+                  {filteredSkills.map((skill, i) => (
+                    <div
+                      key={skill.name}
+                      className="grid grid-cols-[44px_1fr_auto] sm:grid-cols-[70px_1fr_160px] px-4 sm:px-6 py-3 items-center gap-2"
+                      style={{
+                        borderBottom:
+                          i === filteredSkills.length - 1 ? "none" : `1px solid ${palette.line}22`,
+                        backgroundColor: i % 2 === 1 ? "rgba(255,255,255,0.02)" : "transparent",
+                      }}
+                    >
+                      <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
+                        {skill.item}
+                      </span>
+                      <span style={{ color: palette.text, fontFamily: body }} className="text-sm">
+                        {skill.name}
+                      </span>
+                      <span
+                        style={{ color: palette.lineBright, fontFamily: mono }}
+                        className="text-[11px] text-right sm:text-left"
+                      >
+                        {skill.cat}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div>
-                <p style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }} className="text-[10px]">DURATION</p>
-                <p style={{ color: palette.text, fontFamily: mono }} className="text-lg mt-1">2020 — 2024</p>
+            )}
+          </Reveal>
+        </section>
+
+        {/* ---------------------------------------------------------- EDUCATION */}
+        <section id="education" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
+          <Reveal>
+            <SheetHeader num="05" label="EDUCATION" title="Foundation" />
+          </Reveal>
+          <Reveal delay={80}>
+            <TiltCard3D maxTilt={4}>
+              <div
+                className="p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 backdrop-blur-md"
+                style={{ border: `1px solid ${palette.line}45`, backgroundColor: palette.panel }}
+              >
+                <div>
+                  <h3 style={{ color: palette.text, fontFamily: display }} className="text-lg font-semibold">
+                    Bachelor of Technology (B.Tech.)
+                  </h3>
+                  <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
+                    Madan Mohan Malaviya University of Technology
+                  </p>
+                  <p
+                    style={{ color: palette.muted, fontFamily: mono }}
+                    className="text-xs mt-1 flex items-center gap-1"
+                  >
+                    <MapPin size={12} /> Gorakhpur, UP
+                  </p>
+                </div>
+                <div className="flex gap-8">
+                  <div>
+                    <p
+                      style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
+                      className="text-[10px]"
+                    >
+                      CGPA
+                    </p>
+                    <p style={{ color: palette.text, fontFamily: mono }} className="text-base sm:text-lg mt-1">
+                      7.05 / 10
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
+                      className="text-[10px]"
+                    >
+                      DURATION
+                    </p>
+                    <p style={{ color: palette.text, fontFamily: mono }} className="text-base sm:text-lg mt-1">
+                      2020 — 2024
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </TiltCard3D>
+          </Reveal>
+        </section>
+
+        {/* ---------------------------------------------------------- CONTACT */}
+        <section id="contact" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-12 pb-24 md:py-20">
+          <Reveal>
+            <div
+              className="relative p-6 sm:p-10 md:p-14 text-center backdrop-blur-md"
+              style={{ border: `1px solid ${palette.line}55`, backgroundColor: palette.panel }}
+            >
+              <CornerMark style={{ top: -7, left: -7 }} />
+              <CornerMark style={{ top: -7, right: -7 }} />
+              <CornerMark style={{ bottom: -7, left: -7 }} />
+              <CornerMark style={{ bottom: -7, right: -7 }} />
+
+              <p
+                style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.25em" }}
+                className="text-xs"
+              >
+                SHEET 06 — CONTACT
+              </p>
+              <h2
+                style={{ color: palette.text, fontFamily: display }}
+                className="text-3xl md:text-5xl font-semibold mt-4"
+              >
+                Let's build something.
+              </h2>
+              <p
+                style={{ color: palette.muted, fontFamily: body }}
+                className="mt-4 max-w-xl mx-auto text-sm md:text-base"
+              >
+                Open to full-stack and .NET/React roles at product and fintech companies.
+                Reach out directly — no forms, no gatekeeping.
+              </p>
+
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <a
+                  href="mailto:908akashkushwaha@gmail.com"
+                  style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-4 sm:px-5 py-3 rounded-sm hover:opacity-90 transition-opacity break-all"
+                >
+                  <Mail size={16} /> 908akashkushwaha@gmail.com
+                </a>
+                <a
+                  href="tel:+917019748875"
+                  style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm hover:border-white transition-colors"
+                >
+                  <Phone size={16} /> +91-7019748875
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/akash-kushwaha-35b812227/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm hover:border-white transition-colors"
+                >
+                  <Linkedin size={16} /> LinkedIn
+                </a>
+                <a
+                  href="https://github.com/akashkus121"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm hover:border-white transition-colors"
+                >
+                  <Github size={16} /> GitHub
+                </a>
               </div>
             </div>
-          </div>
-        </Reveal>
-      </section>
+          </Reveal>
 
-      {/* ---------------------------------------------------------- CONTACT */}
-      <section id="contact" className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <Reveal>
           <div
-            className="relative p-8 md:p-14 text-center"
-            style={{ border: `1px solid ${palette.line}55`, backgroundColor: palette.panel }}
+            className="flex flex-col sm:flex-row justify-between items-center gap-2 mt-10 pt-6 pb-8 sm:pb-0"
+            style={{ borderTop: `1px solid ${palette.line}25` }}
           >
-            <CornerMark style={{ top: -7, left: -7 }} />
-            <CornerMark style={{ top: -7, right: -7 }} />
-            <CornerMark style={{ bottom: -7, left: -7 }} />
-            <CornerMark style={{ bottom: -7, right: -7 }} />
-
-            <p style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.25em" }} className="text-xs">
-              SHEET 06 — CONTACT
+            <p style={{ color: palette.muted, fontFamily: mono }} className="text-[11px]">
+              AKASH KUSHWAHA — REV. 2026.12
             </p>
-            <h2 style={{ color: palette.text, fontFamily: display }} className="text-3xl md:text-5xl font-semibold mt-4">
-              Let's build something.
-            </h2>
-            <p style={{ color: palette.muted, fontFamily: body }} className="mt-4 max-w-xl mx-auto text-sm md:text-base">
-              Open to full-stack and .NET/React roles at product and fintech companies.
-              Reach out directly — no forms, no gatekeeping.
+            <p style={{ color: palette.muted, fontFamily: mono }} className="text-[11px]">
+              BUILT IN BANGALORE, INDIA
             </p>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <a
-                href="mailto:908akashkushwaha@gmail.com"
-                style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
-                className="inline-flex items-center gap-2 text-sm font-medium px-5 py-3 rounded-sm hover:opacity-90 transition-opacity"
-              >
-                <Mail size={16} /> 908akashkushwaha@gmail.com
-              </a>
-              <a
-                href="tel:+917019748875"
-                style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
-                className="inline-flex items-center gap-2 text-sm px-5 py-3 border rounded-sm hover:border-white transition-colors"
-              >
-                <Phone size={16} /> +91-7019748875
-              </a>
-              <a
-                href="https://www.linkedin.com/in/akash-kushwaha-35b812227/" /* TODO: replace with LinkedIn URL */
-                style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
-                className="inline-flex items-center gap-2 text-sm px-5 py-3 border rounded-sm hover:border-white transition-colors"
-              >
-                <Linkedin size={16} /> LinkedIn
-              </a>
-              <a
-                href="https://github.com/akashkus121" /* TODO: replace with GitHub URL */
-                style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
-                className="inline-flex items-center gap-2 text-sm px-5 py-3 border rounded-sm hover:border-white transition-colors"
-              >
-                <Github size={16} /> GitHub
-              </a>
-            </div>
           </div>
-        </Reveal>
-
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-2 mt-10 pt-6" style={{ borderTop: `1px solid ${palette.line}25` }}>
-          <p style={{ color: palette.muted, fontFamily: mono }} className="text-[11px]">
-            AKASH KUSHWAHA — REV. 2026.07
-          </p>
-          <p style={{ color: palette.muted, fontFamily: mono }} className="text-[11px]">
-            DRAWN IN BANGALORE, INDIA
-          </p>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

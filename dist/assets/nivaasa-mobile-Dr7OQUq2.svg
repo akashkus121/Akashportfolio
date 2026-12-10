@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="nBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071323" />
+      <stop offset="50%" stop-color="#0A1A2E" />
+      <stop offset="100%" stop-color="#0D223B" />
+    </linearGradient>
+    <linearGradient id="nCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#122B4B" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#0D2038" stop-opacity="0.96" />
+    </linearGradient>
+    <pattern id="nGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#5EC8DE" stroke-width="0.7" stroke-opacity="0.08" />
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#nBg)" />
+  <rect width="1600" height="900" fill="url(#nGrid)" />
+
+  <!-- Desktop Community Feed & Marketplace Window -->
+  <rect x="64" y="64" width="960" height="772" rx="14" fill="#0F2440" stroke="#3D6E8F" stroke-opacity="0.65" stroke-width="2" />
+  <!-- Browser Chrome -->
+  <rect x="64" y="64" width="960" height="52" rx="14" fill="#091729" />
+  <circle cx="96" cy="90" r="6" fill="#F2A65A" />
+  <circle cx="118" cy="90" r="6" fill="#5EC8DE" />
+  <circle cx="140" cy="90" r="6" fill="#3D6E8F" />
+  <text x="176" y="95" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700">Nivaasa // Community &amp; Marketplace</text>
+  <rect x="780" y="75" width="220" height="30" rx="15" fill="#5EC8DE" fill-opacity="0.15" stroke="#5EC8DE" stroke-opacity="0.6" />
+  <text x="802" y="95" fill="#5EC8DE" font-family="monospace" font-size="12" font-weight="600">SIGNALR + SSE LIVE</text>
+
+  <!-- Pinned Official Notice -->
+  <rect x="96" y="140" width="896" height="148" rx="10" fill="url(#nCard)" stroke="#F2A65A" stroke-opacity="0.7" stroke-width="1.6" />
+  <rect x="120" y="160" width="164" height="26" rx="5" fill="#F2A65A" fill-opacity="0.18" stroke="#F2A65A" stroke-opacity="0.6" />
+  <text x="134" y="178" fill="#F2A65A" font-family="monospace" font-size="12" font-weight="700">PINNED NOTICE</text>
+  <text x="900" y="178" fill="#8CA0B8" font-family="monospace" font-size="12">ADMIN · B-TOWER</text>
+  <text x="120" y="216" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700">Quarterly Elevator &amp; DG Backup Preventive Maintenance</text>
+  <text x="120" y="244" fill="#8CA0B8" font-family="Inter, Arial, sans-serif" font-size="15">Scheduled Saturday 10:00–12:30 IST. Auto-SLA dispatch active for urgent elevator requests.</text>
+  <text x="120" y="270" fill="#5EC8DE" font-family="monospace" font-size="12">SCOPED SOCIETY: SKYLINE RESIDENCY · ISOLATED TENANT</text>
+
+  <!-- Event RSVP Card -->
+  <rect x="96" y="310" width="436" height="236" rx="10" fill="url(#nCard)" stroke="#5EC8DE" stroke-opacity="0.5" stroke-width="1.5" />
+  <text x="120" y="346" fill="#5EC8DE" font-family="monospace" font-size="12" letter-spacing="1.5">COMMUNITY EVENT · RSVP</text>
+  <text x="120" y="382" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700">Annual Society AGM &amp; Cultural Meet</text>
+  <text x="120" y="412" fill="#8CA0B8" font-family="Inter, Arial, sans-serif" font-size="14">Clubhouse Hall · Sunday 6:00 PM</text>
+  <rect x="120" y="438" width="180" height="32" rx="6" fill="#091729" stroke="#3D6E8F" stroke-opacity="0.5" />
+  <text x="138" y="459" fill="#EAF0F6" font-family="monospace" font-size="13">64 RESIDENTS GOING</text>
+  <rect x="120" y="486" width="150" height="38" rx="6" fill="#5EC8DE" />
+  <text x="148" y="510" fill="#0A1A2E" font-family="monospace" font-size="13" font-weight="700">RSVP GOING ✓</text>
+
+  <!-- Resident Marketplace Card -->
+  <rect x="556" y="310" width="436" height="236" rx="10" fill="url(#nCard)" stroke="#3D6E8F" stroke-opacity="0.6" stroke-width="1.5" />
+  <text x="580" y="346" fill="#F2A65A" font-family="monospace" font-size="12" letter-spacing="1.5">RESIDENT MARKETPLACE</text>
+  <text x="580" y="382" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700">Ergonomic Study Desk + Chair (A-402)</text>
+  <text x="580" y="412" fill="#8CA0B8" font-family="Inter, Arial, sans-serif" font-size="14">Verified Resident · Direct Tower Pickup</text>
+  <text x="580" y="456" fill="#F2A65A" font-family="monospace" font-size="22" font-weight="700">INR 4,500</text>
+  <rect x="580" y="486" width="180" height="38" rx="6" fill="#091729" stroke="#5EC8DE" />
+  <text x="606" y="510" fill="#5EC8DE" font-family="monospace" font-size="13" font-weight="600">CONTACT OWNER →</text>
+
+  <!-- My Flat Quick Metrics Strip -->
+  <rect x="96" y="570" width="896" height="236" rx="10" fill="#091729" stroke="#3D6E8F" stroke-opacity="0.5" />
+  <text x="124" y="608" fill="#5EC8DE" font-family="monospace" font-size="13" letter-spacing="2">MY FLAT · A-704 // ROLE: RESIDENT</text>
+  <rect x="124" y="632" width="264" height="142" rx="8" fill="#0F2440" stroke="#3D6E8F" stroke-opacity="0.45" />
+  <text x="148" y="666" fill="#8CA0B8" font-family="monospace" font-size="12">OPEN TICKETS</text>
+  <text x="148" y="710" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700">01</text>
+  <text x="148" y="746" fill="#5EC8DE" font-family="monospace" font-size="12">PLUMBING · SLA 09m LEFT</text>
+
+  <rect x="412" y="632" width="264" height="142" rx="8" fill="#0F2440" stroke="#5EC8DE" stroke-opacity="0.45" />
+  <text x="436" y="666" fill="#8CA0B8" font-family="monospace" font-size="12">VISITORS TODAY</text>
+  <text x="436" y="710" fill="#5EC8DE" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700">03</text>
+  <text x="436" y="746" fill="#34D399" font-family="monospace" font-size="12">ALL PASSES LOGGED</text>
+
+  <rect x="700" y="632" width="264" height="142" rx="8" fill="#0F2440" stroke="#F2A65A" stroke-opacity="0.45" />
+  <text x="724" y="666" fill="#8CA0B8" font-family="monospace" font-size="12">SERVICE RATING</text>
+  <text x="724" y="710" fill="#F2A65A" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700">4.9 ★</text>
+  <text x="724" y="746" fill="#EAF0F6" font-family="monospace" font-size="12">PHOTO PROOF VERIFIED</text>
+
+  <!-- Right Side: Capacitor 8 Android Mobile App Frame -->
+  <rect x="1084" y="56" width="448" height="788" rx="38" fill="#071323" stroke="#5EC8DE" stroke-width="2.5" />
+  <rect x="1244" y="78" width="128" height="22" rx="11" fill="#0F2440" />
+  <text x="1124" y="136" fill="#5EC8DE" font-family="monospace" font-size="12" letter-spacing="1.5">CAPACITOR 8 · ANDROID APK</text>
+  <text x="1124" y="166" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700">Nivaasa Resident</text>
+
+  <!-- Live Real-Time Doorbell Modal on Mobile -->
+  <rect x="1114" y="198" width="388" height="412" rx="16" fill="#0F2440" stroke="#F2A65A" stroke-width="2" />
+  <circle cx="1308" cy="256" r="32" fill="#F2A65A" fill-opacity="0.18" stroke="#F2A65A" stroke-width="2" />
+  <text x="1294" y="264" fill="#F2A65A" font-family="monospace" font-size="22" font-weight="700">🔔</text>
+  <text x="1194" y="316" fill="#F2A65A" font-family="monospace" font-size="13" font-weight="700" letter-spacing="2">GATE DOORBELL ALERT</text>
+  <text x="1164" y="354" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700">Swiggy Delivery · Gate 1</text>
+  <text x="1178" y="384" fill="#8CA0B8" font-family="Inter, Arial, sans-serif" font-size="14">Flat A-704 · Verified Occupied Unit</text>
+
+  <rect x="1142" y="410" width="332" height="58" rx="8" fill="#091729" stroke="#3D6E8F" stroke-opacity="0.5" />
+  <text x="1162" y="435" fill="#8CA0B8" font-family="monospace" font-size="11">DIRECT ADMISSION MODE</text>
+  <text x="1162" y="455" fill="#5EC8DE" font-family="monospace" font-size="13">ALLOW → AUTO-ADMIT + CHIME</text>
+
+  <!-- Allow Entry CTA -->
+  <rect x="1142" y="488" width="332" height="50" rx="8" fill="#34D399" />
+  <text x="1208" y="519" fill="#071323" font-family="monospace" font-size="15" font-weight="700">ALLOW ENTRY →</text>
+
+  <rect x="1142" y="548" width="332" height="42" rx="8" fill="#091729" stroke="#F2A65A" stroke-opacity="0.55" />
+  <text x="1238" y="574" fill="#F2A65A" font-family="monospace" font-size="13">DENY / HOLD AT GATE</text>
+
+  <!-- Bottom Mobile Status Cards -->
+  <rect x="1114" y="632" width="388" height="82" rx="12" fill="#0F2440" stroke="#3D6E8F" stroke-opacity="0.55" />
+  <circle cx="1146" cy="673" r="6" fill="#5EC8DE" />
+  <text x="1166" y="668" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="600">Offline Cache + Push Ready</text>
+  <text x="1166" y="692" fill="#8CA0B8" font-family="monospace" font-size="12">ONE-TAP PHONE OTP AUTH</text>
+
+  <rect x="1114" y="732" width="388" height="82" rx="12" fill="#0F2440" stroke="#3D6E8F" stroke-opacity="0.55" />
+  <circle cx="1146" cy="773" r="6" fill="#F2A65A" />
+  <text x="1166" y="768" fill="#EAF0F6" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="600">Magic Link Worker Sync</text>
+  <text x="1166" y="792" fill="#8CA0B8" font-family="monospace" font-size="12">SIGNED TOKEN · NO PASSWORD</text>
+</svg>

@@ -2,6 +2,137 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root {
-  height: 100%;
+html,
+body,
+#root {
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+/* Blueprint background grid */
+.grid-paper {
+  background-color: #0a1a2e;
+  background-image:
+    linear-gradient(rgba(94, 200, 222, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94, 200, 222, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(94, 200, 222, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94, 200, 222, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+}
+
+/* Reveal animation */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px) translateZ(0);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.show {
+  opacity: 1;
+  transform: translateY(0) translateZ(0);
+}
+
+/* Moving Project Image Ken Burns Pan & Zoom */
+@keyframes kenburns-a {
+  0% {
+    transform: scale(1) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-2%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(1.5%, 1%, 0);
+  }
+}
+
+@keyframes kenburns-b {
+  0% {
+    transform: scale(1.03) translate3d(1.5%, -1%, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.5%, 1.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0%, 0%, 0);
+  }
+}
+
+.animate-kenburns-a {
+  animation: kenburns-a 9s ease-in-out infinite alternate;
+}
+
+.animate-kenburns-b {
+  animation: kenburns-b 9s ease-in-out infinite alternate;
+}
+
+/* Continuous moving filmstrip ticker */
+@keyframes marquee-strip {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-strip {
+  animation: marquee-strip 18s linear infinite;
+}
+
+/* Subtle 3D float for hero portrait card */
+@keyframes float-3d {
+  0%,
+  100% {
+    transform: translateY(0px) rotateX(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotateX(1.5deg);
+  }
+}
+
+.animate-float-3d {
+  animation: float-3d 6s ease-in-out infinite;
+}
+
+/* Blueprint scanner sweep on portrait frame */
+@keyframes scanline-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(450%);
+    opacity: 0;
+  }
+}
+
+.animate-scanline {
+  animation: scanline-sweep 5.5s ease-in-out infinite;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #5ec8de;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+  .animate-kenburns-a,
+  .animate-kenburns-b,
+  .animate-marquee-strip,
+  .animate-float-3d,
+  .animate-scanline {
+    animation: none !important;
+  }
 }
