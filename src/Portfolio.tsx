@@ -17,6 +17,7 @@ import {
   Layers,
   Table2,
   GitBranch,
+  Download,
 } from "lucide-react";
 
 import type { SceneMode } from "./components/BlueprintScene3D";
@@ -26,6 +27,7 @@ import MovingProjectGallery, { ProjectSlide } from "./components/MovingProjectGa
 const BlueprintScene3D = lazy(() => import("./components/BlueprintScene3D"));
 
 import akashPhoto from "./assets/Akash.png";
+import akashCv from "./assets/Akashcv.pdf";
 import stationeryStorefront from "./assets/projects/stationery-storefront.jpg";
 import stationeryAdmin from "./assets/projects/stationery-admin.jpg";
 import stationeryCheckout from "./assets/projects/stationery-checkout.jpg";
@@ -452,9 +454,17 @@ export default function Portfolio() {
               </button>
             ))}
             <a
+              href={akashCv}
+              download="Akash_Kushwaha_CV.pdf"
+              style={{ borderColor: palette.lineBright, color: palette.lineBright, fontFamily: mono }}
+              className="ml-2 inline-flex items-center gap-1.5 text-xs px-3 py-2 border rounded-sm hover:bg-[#5EC8DE]/10 transition-colors"
+            >
+              <Download size={13} /> CV
+            </a>
+            <a
               href="mailto:908akashkushwaha@gmail.com"
               style={{ borderColor: palette.amber, color: palette.amber, fontFamily: mono }}
-              className="ml-2 text-xs px-3.5 py-2 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
+              className="ml-1.5 text-xs px-3.5 py-2 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
             >
               CONTACT →
             </a>
@@ -505,13 +515,25 @@ export default function Portfolio() {
                 <span style={{ color: palette.amber }}>{s.num}</span> — {s.label}
               </button>
             ))}
-            <a
-              href="mailto:908akashkushwaha@gmail.com"
-              style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
-              className="mt-3 text-center text-xs font-semibold py-3 rounded-sm"
-            >
-              EMAIL AKASH →
-            </a>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a
+                href={akashCv}
+                download="Akash_Kushwaha_CV.pdf"
+                onClick={() => setMobileOpen(false)}
+                style={{ borderColor: palette.lineBright, color: palette.lineBright, fontFamily: mono }}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold py-3 border rounded-sm"
+              >
+                <Download size={14} /> DOWNLOAD CV
+              </a>
+              <a
+                href="mailto:908akashkushwaha@gmail.com"
+                onClick={() => setMobileOpen(false)}
+                style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                className="text-center text-xs font-semibold py-3 rounded-sm"
+              >
+                EMAIL AKASH →
+              </a>
+            </div>
           </div>
         )}
       </header>
@@ -666,6 +688,14 @@ export default function Portfolio() {
                     >
                       VIEW PROJECTS <ArrowUpRight size={15} />
                     </button>
+                    <a
+                      href={akashCv}
+                      download="Akash_Kushwaha_CV.pdf"
+                      style={{ borderColor: `${palette.amber}85`, color: palette.amber, fontFamily: mono }}
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-3 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
+                    >
+                      <Download size={15} /> DOWNLOAD CV
+                    </a>
                     <button
                       type="button"
                       onClick={() => setSceneMode("pan")}
@@ -1395,6 +1425,14 @@ export default function Portfolio() {
                   className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm hover:border-white transition-colors"
                 >
                   <Linkedin size={16} /> LinkedIn
+                </a>
+                <a
+                  href={akashCv}
+                  download="Akash_Kushwaha_CV.pdf"
+                  style={{ borderColor: palette.lineBright, color: palette.lineBright, fontFamily: mono }}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm hover:bg-[#5EC8DE]/10 transition-colors"
+                >
+                  <Download size={16} /> Download CV
                 </a>
                 <a
                   href="https://github.com/akashkus121"
