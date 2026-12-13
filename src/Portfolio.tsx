@@ -825,7 +825,7 @@ export default function Portfolio() {
                               color: palette.amber,
                             }}
                           >
-                            BLR · IN
+                            PAN-INDIA
                           </span>
                         </div>
                       </div>
@@ -847,8 +847,8 @@ export default function Portfolio() {
               >
                 {[
                   { k: "ENGINEER", v: "A. Kushwaha" },
-                  { k: "LOCATION", v: "Bangalore, IN" },
-                  { k: "STATUS", v: "Open to work" },
+                  { k: "LOCATION", v: "India (Open to relocate)" },
+                  { k: "STATUS", v: "Open to work · Any city" },
                   { k: "SECTION", v: "01 / 06" },
                 ].map((c, i) => (
                   <div
@@ -931,7 +931,7 @@ export default function Portfolio() {
                     ["Experience", "1+ year, production"],
                     ["Core stack", ".NET 8/10 · React 19 · TS"],
                     ["Data & Real-Time", "PostgreSQL · Redis · SSE"],
-                    ["Based in", "Bangalore, India"],
+                    ["Relocation", "Anywhere in India"],
                   ].map(([k, v]) => (
                     <div
                       key={k}
@@ -1472,8 +1472,8 @@ export default function Portfolio() {
                 style={{ color: palette.muted, fontFamily: body }}
                 className="mt-4 max-w-xl mx-auto text-sm md:text-base"
               >
-                Open to full-stack and .NET/React roles at product and fintech companies.
-                Reach out directly — no forms, no gatekeeping.
+                Open to full-stack and .NET/React roles across India (ready to relocate anywhere)
+                at product and fintech companies. Reach out directly — no forms, no gatekeeping.
               </p>
 
               <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -1529,7 +1529,7 @@ export default function Portfolio() {
               AKASH KUSHWAHA — REV. 2026.12
             </p>
             <p style={{ color: palette.muted, fontFamily: mono }} className="text-[11px]">
-              BUILT IN BANGALORE, INDIA
+              INDIA · OPEN TO RELOCATE
             </p>
           </div>
         </section>
