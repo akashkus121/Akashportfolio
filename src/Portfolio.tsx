@@ -34,6 +34,9 @@ import stationeryCheckout from "./assets/projects/stationery-checkout.jpg";
 import nivaasaGatehouse from "./assets/projects/nivaasa-gatehouse.jpg";
 import nivaasaSla from "./assets/projects/nivaasa-sla.jpg";
 import nivaasaMobile from "./assets/projects/nivaasa-mobile.svg";
+import nexstorePos from "./assets/projects/nexstore-pos.jpg";
+import nexstoreKds from "./assets/projects/nexstore-kds.jpg";
+import nexstoreB2b from "./assets/projects/nexstore-b2b.jpg";
 
 /* ------------------------------------------------------------------ */
 /*  PALETTE — Blueprint / Spatial 3D Technical-Drawing Theme           */
@@ -78,18 +81,19 @@ const skills = [
   { item: "10", name: "LINQ & REST APIs", cat: "Backend" },
   { item: "11", name: "Node.js", cat: "Backend" },
   { item: "12", name: "React 19 & Vite", cat: "Frontend" },
-  { item: "13", name: "Capacitor 8 (Android APK)", cat: "Frontend" },
-  { item: "14", name: "Tailwind CSS & Bootstrap", cat: "Frontend" },
-  { item: "15", name: "PostgreSQL (Supabase / Npgsql)", cat: "Database" },
-  { item: "16", name: "SQL Server", cat: "Database" },
-  { item: "17", name: "Upstash Redis (MQ & Distributed Cache)", cat: "Database" },
-  { item: "18", name: "MongoDB", cat: "Database" },
-  { item: "19", name: "JWT / Phone OTP / Signed Magic Links", cat: "Security" },
-  { item: "20", name: "Multi-Tenant RBAC & Session Mgmt", cat: "Security" },
-  { item: "21", name: "Docker · Render · Vercel", cat: "Tooling" },
-  { item: "22", name: "Git · GitHub · GitHub Actions", cat: "Tooling" },
-  { item: "23", name: "QuestPDF · ClosedXML · Cloudinary", cat: "Tooling" },
-  { item: "24", name: "Postman · Visual Studio", cat: "Tooling" },
+  { item: "13", name: "Zustand · IndexedDB Offline Sync", cat: "Frontend" },
+  { item: "14", name: "Capacitor 8 (Android APK)", cat: "Frontend" },
+  { item: "15", name: "Tailwind CSS & Bootstrap", cat: "Frontend" },
+  { item: "16", name: "PostgreSQL (Supabase / Npgsql)", cat: "Database" },
+  { item: "17", name: "SQL Server", cat: "Database" },
+  { item: "18", name: "Upstash Redis (MQ & Distributed Cache)", cat: "Database" },
+  { item: "19", name: "MongoDB", cat: "Database" },
+  { item: "20", name: "JWT / Phone OTP / Signed Magic Links", cat: "Security" },
+  { item: "21", name: "Multi-Tenant RBAC & Session Mgmt", cat: "Security" },
+  { item: "22", name: "Docker · Render · Vercel", cat: "Tooling" },
+  { item: "23", name: "Git · GitHub · GitHub Actions", cat: "Tooling" },
+  { item: "24", name: "QuestPDF · ClosedXML · Cloudinary", cat: "Tooling" },
+  { item: "25", name: "Postman · Visual Studio", cat: "Tooling" },
 ];
 
 const skillCategories = ["All", "Language", "Backend", "Frontend", "Database", "Security", "Tooling"];
@@ -127,7 +131,7 @@ interface ProjectItem {
   blurb: string;
   pipeline: string[];
   points: string[];
-  href: string;
+  href?: string;
   repoHref?: string;
   slides: ProjectSlide[];
 }
@@ -223,6 +227,58 @@ const projects: ProjectItem[] = [
         src: nivaasaMobile,
         label: "MOBILE & FEED",
         caption: "Capacitor 8 Android doorbell approvals, community notices & marketplace",
+      },
+    ],
+  },
+  {
+    name: "Tillveda — Multi-Tenant POS, Inventory & Supply Chain",
+    stack: [
+      "ASP.NET Core 8",
+      "EF Core 8",
+      "React 18",
+      "TypeScript",
+      "Tailwind v4",
+      "Zustand",
+      "IndexedDB",
+      "PostgreSQL / SQL Server",
+      "SSE",
+    ],
+    blurb:
+      "Multi-tenant B2B retail & restaurant ERP combining an offline-capable Point of Sale (POS), real-time Kitchen Display System (KDS), Customer Pickup TV display, B2B Vendor Procurement Portal, and AI inventory forecasting.",
+    pipeline: [
+      "Brand & Outlet",
+      "POS Offline Queue",
+      "BOM Deduction",
+      "KDS SSE Stream",
+      "Vendor PO / GRN",
+    ],
+    points: [
+      "5-Tier Multi-Tenant RBAC: Enforces strict Brand, Outlet, and Vendor isolation across SuperAdmin, Brand Admin, Outlet Manager, Cashier, and B2B Vendor accounts using 15m JWT access tokens + 7d HttpOnly refresh cookies and cross-tab BroadcastChannel auth sync",
+      "Offline-First POS & Finished-First BOM Engine: Queues counter sales, stock adjustments, and wastage in IndexedDB with ClientTransactionId idempotency, auto-deducts 3-level composite BOM recipes, prints 80mm/58mm thermal receipts, and supports void/discard stock restoration",
+      "Real-Time KDS & Pickup TV Display: Streams ticket transitions (Pending -> Preparing -> Ready -> Completed) via /api/kds/stream SSE with event replay, audio/speech chimes, and standalone TV pickup board (?view=customer-display)",
+      "Dine-In Table Management & Split Billing: Supports dining table floor tracking, live table orders, SKU/barcode counter billing, customer CRM profiles, and multi-payment settlements",
+      "Central Brand Catalog & Differential Outlet Pricing: Maps master Saleable & Non-Saleable raw materials across outlets with per-outlet selling prices, enable/disable toggles, UOM conversions (Pcs/Kg/g/L/ml/m/Box), and cashier saleable-only isolation",
+      "B2B Vendor Procurement & Inter-Outlet Transfers: Full Indent/PO lifecycle (Submitted -> Dispatched Delivery Challan -> GRN Received), PO payment tracking, and inter-outlet stock transfers",
+      "Daily Closing, Wastage & Bulk CSV Ops: Atomic CSV bulk item creation and stock updates with live client preview, idempotent wastage declarations, and frozen DailyClosingStock EOD snapshots across Sales, Billing, Customer & Settlement reports",
+      "AI Operations Assistant & Dual-DB Portability: Gemini-powered (with deterministic fallback) 14-day burn-rate stockout predictions, automated PO drafts, EOD briefings, plus configurable PostgreSQL <-> SQL Server EF Core provider switching",
+    ],
+    href: "https://tillveda.vercel.app/",
+    repoHref: "https://github.com/akashkus121/ERP",
+    slides: [
+      {
+        src: nexstorePos,
+        label: "POS & RECEIPT",
+        caption: "Fast counter billing, IndexedDB offline queue & 80mm thermal receipt",
+      },
+      {
+        src: nexstoreKds,
+        label: "KDS & TV",
+        caption: "Live SSE Kitchen Display System & Customer Pickup TV token board",
+      },
+      {
+        src: nexstoreB2b,
+        label: "B2B & AI OPS",
+        caption: "Vendor PO/Challan/GRN lifecycle & 14-day AI burn-rate stockout forecast",
       },
     ],
   },
@@ -969,153 +1025,171 @@ export default function Portfolio() {
             />
           </Reveal>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-            {projects.map((p, i) => (
-              <Reveal key={p.name} delay={i * 100}>
-                <TiltCard3D maxTilt={6} className="h-full">
-                  <div
-                    className="group relative p-5 sm:p-6 h-full flex flex-col backdrop-blur-md transition-colors duration-300"
-                    style={{
-                      border: `1px solid ${palette.line}55`,
-                      backgroundColor: palette.panel,
-                    }}
-                  >
-                    <CornerMark style={{ top: -6, left: -6 }} />
-                    <CornerMark style={{ top: -6, right: -6 }} />
-                    <CornerMark style={{ bottom: -6, left: -6 }} />
-                    <CornerMark style={{ bottom: -6, right: -6 }} />
-
-                    {/* Header */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span
-                          className="text-[10px] font-mono tracking-widest block mb-1"
-                          style={{ color: palette.amber }}
-                        >
-                          BUILD {String(i + 1).padStart(2, "0")} // MOVING PREVIEW
-                        </span>
-                        <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
-                          {p.name}
-                        </h3>
-                      </div>
-                      <a
-                        href={p.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open ${p.name}`}
-                        className="p-2 rounded-sm border transition-colors hover:bg-[#5EC8DE]/15 shrink-0"
-                        style={{
-                          color: palette.lineBright,
-                          borderColor: `${palette.lineBright}45`,
-                        }}
-                      >
-                        <ExternalLink size={17} />
-                      </a>
-                    </div>
-
-                    {/* Stack Pills */}
-                    <div className="flex flex-wrap gap-1.5 mt-3">
-                      {p.stack.map((t) => (
-                        <span
-                          key={t}
-                          style={{
-                            color: palette.lineBright,
-                            borderColor: `${palette.lineBright}45`,
-                            fontFamily: mono,
-                          }}
-                          className="text-[11px] px-2 py-0.5 border rounded-sm bg-[#0A1A2E]/60"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Moving Project Image Gallery + Pan/Zoom Inspector */}
-                    <MovingProjectGallery
-                      projectName={p.name}
-                      slides={p.slides}
-                      accentColor={palette.lineBright}
-                      amberColor={palette.amber}
-                    />
-
-                    {/* Architecture Pipeline Flow */}
+            {projects.map((p, i) => {
+              const isWideFeatured = i === projects.length - 1 && projects.length % 2 === 1;
+              const primaryLink = p.href ?? p.repoHref ?? "#";
+              return (
+                <Reveal
+                  key={p.name}
+                  delay={i * 100}
+                  className={isWideFeatured ? "lg:col-span-2" : ""}
+                >
+                  <TiltCard3D maxTilt={isWideFeatured ? 3.5 : 6} className="h-full">
                     <div
-                      className="mb-4 p-2.5 rounded-sm border bg-[#071323]/75"
-                      style={{ borderColor: `${palette.line}40` }}
+                      className="group relative p-5 sm:p-6 h-full flex flex-col backdrop-blur-md transition-colors duration-300"
+                      style={{
+                        border: `1px solid ${palette.line}55`,
+                        backgroundColor: palette.panel,
+                      }}
                     >
-                      <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono tracking-wider" style={{ color: palette.amber }}>
-                        <GitBranch size={11} />
-                        <span>SYSTEM FLOW</span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {p.pipeline.map((step, sIdx) => (
-                          <React.Fragment key={step}>
-                            <span
-                              className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
+                      <CornerMark style={{ top: -6, left: -6 }} />
+                      <CornerMark style={{ top: -6, right: -6 }} />
+                      <CornerMark style={{ bottom: -6, left: -6 }} />
+                      <CornerMark style={{ bottom: -6, right: -6 }} />
+
+                      <div className={isWideFeatured ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start flex-1" : "flex flex-col flex-1"}>
+                        <div className={isWideFeatured ? "lg:col-span-6" : ""}>
+                          {/* Header */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <span
+                                className="text-[10px] font-mono tracking-widest block mb-1"
+                                style={{ color: palette.amber }}
+                              >
+                                BUILD {String(i + 1).padStart(2, "0")} // MOVING PREVIEW
+                              </span>
+                              <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
+                                {p.name}
+                              </h3>
+                            </div>
+                            <a
+                              href={primaryLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Open ${p.name}`}
+                              className="p-2 rounded-sm border transition-colors hover:bg-[#5EC8DE]/15 shrink-0"
                               style={{
-                                borderColor: `${palette.lineBright}38`,
-                                backgroundColor: "rgba(15, 36, 64, 0.85)",
-                                color: palette.text,
+                                color: palette.lineBright,
+                                borderColor: `${palette.lineBright}45`,
                               }}
                             >
-                              {step}
-                            </span>
-                            {sIdx < p.pipeline.length - 1 && (
-                              <span className="text-[10px] font-mono" style={{ color: palette.amber }}>
-                                →
+                              <ExternalLink size={17} />
+                            </a>
+                          </div>
+
+                          {/* Stack Pills */}
+                          <div className="flex flex-wrap gap-1.5 mt-3">
+                            {p.stack.map((t) => (
+                              <span
+                                key={t}
+                                style={{
+                                  color: palette.lineBright,
+                                  borderColor: `${palette.lineBright}45`,
+                                  fontFamily: mono,
+                                }}
+                                className="text-[11px] px-2 py-0.5 border rounded-sm bg-[#0A1A2E]/60"
+                              >
+                                {t}
                               </span>
-                            )}
-                          </React.Fragment>
-                        ))}
-                      </div>
-                    </div>
+                            ))}
+                          </div>
 
-                    {/* Blurb & Points */}
-                    <p style={{ color: palette.muted, fontFamily: body }} className="text-sm leading-relaxed">
-                      {p.blurb}
-                    </p>
+                          {/* Moving Project Image Gallery + Pan/Zoom Inspector */}
+                          <MovingProjectGallery
+                            projectName={p.name}
+                            slides={p.slides}
+                            accentColor={palette.lineBright}
+                            amberColor={palette.amber}
+                          />
 
-                    <ul className="mt-4 space-y-2 flex-1">
-                      {p.points.map((pt) => (
-                        <li key={pt} style={{ color: palette.text, fontFamily: body }} className="text-xs sm:text-sm flex gap-2">
-                          <span style={{ color: palette.amber }} className="shrink-0">
-                            —
-                          </span>
-                          <span>{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-5 pt-4 border-t flex flex-wrap items-center justify-between gap-2" style={{ borderColor: `${palette.line}33` }}>
-                      <span className="text-[11px] font-mono text-[#8CA0B8]">
-                        {p.slides.length} LIVE FRAMES · DRAG OR CLICK PAN IT
-                      </span>
-                      <div className="flex items-center gap-4">
-                        {p.repoHref && (
-                          <a
-                            href={p.repoHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-mono hover:underline"
-                            style={{ color: palette.lineBright }}
+                          {/* Architecture Pipeline Flow */}
+                          <div
+                            className="mb-4 lg:mb-0 p-2.5 rounded-sm border bg-[#071323]/75"
+                            style={{ borderColor: `${palette.line}40` }}
                           >
-                            <Github size={13} /> SOURCE
-                          </a>
-                        )}
-                        <a
-                          href={p.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-mono hover:underline"
-                          style={{ color: palette.amber }}
-                        >
-                          LIVE DEMO <ArrowUpRight size={14} />
-                        </a>
+                            <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono tracking-wider" style={{ color: palette.amber }}>
+                              <GitBranch size={11} />
+                              <span>SYSTEM FLOW</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {p.pipeline.map((step, sIdx) => (
+                                <React.Fragment key={step}>
+                                  <span
+                                    className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
+                                    style={{
+                                      borderColor: `${palette.lineBright}38`,
+                                      backgroundColor: "rgba(15, 36, 64, 0.85)",
+                                      color: palette.text,
+                                    }}
+                                  >
+                                    {step}
+                                  </span>
+                                  {sIdx < p.pipeline.length - 1 && (
+                                    <span className="text-[10px] font-mono" style={{ color: palette.amber }}>
+                                      →
+                                    </span>
+                                  )}
+                                </React.Fragment>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={isWideFeatured ? "lg:col-span-6 flex flex-col h-full justify-between" : "flex flex-col flex-1 mt-4"}>
+                          <div>
+                            {/* Blurb & Points */}
+                            <p style={{ color: palette.muted, fontFamily: body }} className="text-sm leading-relaxed">
+                              {p.blurb}
+                            </p>
+
+                            <ul className="mt-4 space-y-2.5 flex-1">
+                              {p.points.map((pt) => (
+                                <li key={pt} style={{ color: palette.text, fontFamily: body }} className="text-xs sm:text-sm flex gap-2">
+                                  <span style={{ color: palette.amber }} className="shrink-0">
+                                    —
+                                  </span>
+                                  <span>{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <div className="mt-5 pt-4 border-t flex flex-wrap items-center justify-between gap-2" style={{ borderColor: `${palette.line}33` }}>
+                            <span className="text-[11px] font-mono text-[#8CA0B8]">
+                              {p.slides.length} LIVE FRAMES · DRAG OR CLICK PAN IT
+                            </span>
+                            <div className="flex items-center gap-4">
+                              {p.repoHref && (
+                                <a
+                                  href={p.repoHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-mono hover:underline"
+                                  style={{ color: palette.lineBright }}
+                                >
+                                  <Github size={13} /> SOURCE
+                                </a>
+                              )}
+                              {p.href && (
+                                <a
+                                  href={p.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-mono hover:underline"
+                                  style={{ color: palette.amber }}
+                                >
+                                  LIVE DEMO <ArrowUpRight size={14} />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </TiltCard3D>
-              </Reveal>
-            ))}
+                  </TiltCard3D>
+                </Reveal>
+              );
+            })}
           </div>
         </section>
 

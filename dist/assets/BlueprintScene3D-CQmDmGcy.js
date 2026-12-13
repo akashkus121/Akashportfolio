@@ -1,4 +1,4 @@
-import{r as xn,j as Nl}from"./index-48f9d32R.js";/**
+import{r as xn,j as Nl}from"./index-CbYF4I9R.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
