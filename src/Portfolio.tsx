@@ -18,15 +18,27 @@ import {
   Table2,
   GitBranch,
   Download,
+  Eye,
+  Heart,
+  Copy,
+  Check,
+  Briefcase,
 } from "lucide-react";
 
 import type { SceneMode } from "./components/BlueprintScene3D";
 import TiltCard3D from "./components/TiltCard3D";
 import MovingProjectGallery, { ProjectSlide } from "./components/MovingProjectGallery";
+import StartupLoader from "./components/StartupLoader";
+import CustomCursor from "./components/CustomCursor";
+import PageHolderAnime, { PageHolderMobileBadge } from "./components/PageHolderAnime";
+import { loadPortfolioTelemetry, togglePortfolioLike } from "./services/telemetryService";
 
 const BlueprintScene3D = lazy(() => import("./components/BlueprintScene3D"));
 
 import akashPhoto from "./assets/Akash.png";
+import akashHoldLeft from "./assets/akash-hold-left.png";
+import akashHoldRight from "./assets/akash-hold-right.png";
+import akashPresent from "./assets/akash-present.png";
 import akashCv from "./assets/Akashcv.pdf";
 import stationeryStorefront from "./assets/projects/stationery-storefront.jpg";
 import stationeryAdmin from "./assets/projects/stationery-admin.jpg";
@@ -405,6 +417,7 @@ function SheetHeader({
 /*  MAIN COMPONENT                                                     */
 /* ------------------------------------------------------------------ */
 export default function Portfolio() {
+  const [loaderDone, setLoaderDone] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSheet, setActiveSheet] = useState("about");
   const [sceneMode, setSceneMode] = useState<SceneMode>("ambient");
@@ -412,10 +425,41 @@ export default function Portfolio() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [selectedSkillCat, setSelectedSkillCat] = useState("All");
   const [skillView, setSkillView] = useState<"deck" | "table">("deck");
+  const [viewsCount, setViewsCount] = useState<number>(1);
+  const [likesCount, setLikesCount] = useState<number>(0);
+  const [hasLiked, setHasLiked] = useState<boolean>(false);
+  const [likePulse, setLikePulse] = useState(false);
+  const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
+
+  const handleCopy = async (field: "email" | "phone", value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 2000);
+    } catch {
+      // Clipboard fallback ignored if restricted
+    }
+  };
 
   useEffect(() => {
     document.title = "Akash Kushwaha — Full-Stack Software Engineer";
+    loadPortfolioTelemetry().then((data) => {
+      setViewsCount(data.views);
+      setLikesCount(data.likes);
+      setHasLiked(data.hasLiked);
+    });
   }, []);
+
+  const handleToggleLike = async () => {
+    setLikePulse(true);
+    window.setTimeout(() => setLikePulse(false), 450);
+    const prevLiked = hasLiked;
+    setHasLiked(!prevLiked);
+    setLikesCount((c) => Math.max(0, c + (prevLiked ? -1 : 1)));
+    const updated = await togglePortfolioLike(prevLiked);
+    setLikesCount(updated.likes);
+    setHasLiked(updated.hasLiked);
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -464,6 +508,15 @@ export default function Portfolio() {
       className="grid-paper relative min-h-screen w-full overflow-x-hidden"
       style={{ backgroundColor: palette.ink, fontFamily: body }}
     >
+      {/* ---------------------------------------------------------- STARTUP LOADER & CUSTOM CURSOR */}
+      {!loaderDone && (
+        <StartupLoader
+          avatarSrc={akashPhoto}
+          onComplete={() => setLoaderDone(true)}
+        />
+      )}
+      <CustomCursor />
+
       {/* ---------------------------------------------------------- 3D WEBGL SCENE */}
       <Suspense fallback={null}>
         <BlueprintScene3D
@@ -473,125 +526,243 @@ export default function Portfolio() {
         />
       </Suspense>
 
-      {/* ---------------------------------------------------------- FIXED NAVBAR */}
-      <header
-        className="fixed top-0 inset-x-0 z-50 backdrop-blur-xl pointer-events-auto"
-        style={{
-          backgroundColor: "rgba(10, 26, 46, 0.88)",
-          borderBottom: `1px solid ${palette.line}44`,
-        }}
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 h-16 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => scrollTo("hero")}
-            style={{ fontFamily: mono, color: palette.lineBright }}
-            className="text-sm tracking-widest flex items-center gap-2 hover:opacity-85 transition-opacity"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#F2A65A] animate-pulse" />
-            <span>[ AK&nbsp;/&nbsp;3D ]</span>
-          </button>
-
-          <nav className="hidden md:flex items-center gap-1">
-            {sheets.map((s) => (
-              <button
-                type="button"
-                key={s.id}
-                onClick={() => scrollTo(s.id)}
-                style={{
-                  fontFamily: mono,
-                  color: activeSheet === s.id ? palette.amber : palette.muted,
-                  letterSpacing: "0.12em",
-                  backgroundColor: activeSheet === s.id ? "rgba(242,166,90,0.1)" : "transparent",
-                }}
-                className="text-xs px-3 py-2 rounded-sm transition-colors hover:text-white"
-              >
-                {s.num}·{s.label}
-              </button>
-            ))}
-            <a
-              href={akashCv}
-              download="Akash_Kushwaha_CV.pdf"
-              style={{ borderColor: palette.lineBright, color: palette.lineBright, fontFamily: mono }}
-              className="ml-2 inline-flex items-center gap-1.5 text-xs px-3 py-2 border rounded-sm hover:bg-[#5EC8DE]/10 transition-colors"
+      {/* ---------------------------------------------------------- FLOATING SPATIAL GLASS HEADER */}
+      <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
+        <div
+          className="pointer-events-auto max-w-6xl mx-auto rounded-2xl border backdrop-blur-2xl overflow-hidden transition-all duration-300"
+          style={{
+            backgroundColor: "rgba(7, 20, 38, 0.82)",
+            borderColor: "rgba(94, 200, 222, 0.28)",
+            boxShadow:
+              "0 16px 45px -12px rgba(0, 0, 0, 0.78), 0 0 28px -10px rgba(94, 200, 222, 0.25)",
+          }}
+        >
+          <div className="px-3.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-3">
+            {/* Brand Identity with Live Avatar */}
+            <button
+              type="button"
+              onClick={() => scrollTo("hero")}
+              className="flex items-center gap-2.5 group whitespace-nowrap shrink-0"
             >
-              <Download size={13} /> CV
-            </a>
-            <a
-              href="mailto:908akashkushwaha@gmail.com"
-              style={{ borderColor: palette.amber, color: palette.amber, fontFamily: mono }}
-              className="ml-1.5 text-xs px-3.5 py-2 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
+              <div className="relative">
+                <img
+                  src={akashPhoto}
+                  alt="Akash Kushwaha"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover object-top ring-2 ring-[#5EC8DE]/60 group-hover:ring-[#F2A65A] transition-all"
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071426] animate-pulse" />
+              </div>
+              <div className="text-left leading-tight">
+                <span
+                  style={{ fontFamily: display, color: palette.text }}
+                  className="text-sm sm:text-base font-bold tracking-tight block"
+                >
+                  Akash<span style={{ color: palette.lineBright }}>.dev</span>
+                </span>
+                <span
+                  style={{ fontFamily: mono, color: palette.muted }}
+                  className="hidden sm:block text-[9px] tracking-[0.16em]"
+                >
+                  .NET · REACT · 3D
+                </span>
+              </div>
+            </button>
+
+            {/* Center Pill Nav Rail */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden lg:flex items-center gap-1 rounded-full p-1 border"
+              style={{
+                backgroundColor: "rgba(10, 26, 46, 0.75)",
+                borderColor: "rgba(61, 110, 143, 0.35)",
+              }}
             >
-              CONTACT →
-            </a>
-          </nav>
+              {sheets.map((s) => {
+                const isActive = activeSheet === s.id;
+                const cleanLabel = s.label.charAt(0) + s.label.slice(1).toLowerCase();
+                return (
+                  <button
+                    type="button"
+                    key={s.id}
+                    onClick={() => scrollTo(s.id)}
+                    style={{
+                      fontFamily: body,
+                      color: isActive ? palette.text : palette.muted,
+                      background: isActive
+                        ? "linear-gradient(90deg, rgba(94,200,222,0.22), rgba(242,166,90,0.22))"
+                        : "transparent",
+                      borderColor: isActive ? "rgba(94,200,222,0.45)" : "transparent",
+                      boxShadow: isActive ? "0 0 14px rgba(94,200,222,0.18)" : "none",
+                    }}
+                    className="text-xs font-medium px-3 py-1.5 rounded-full border transition-all duration-200 hover:text-white whitespace-nowrap shrink-0"
+                  >
+                    {cleanLabel}
+                  </button>
+                );
+              })}
+            </nav>
 
-          <button
-            type="button"
-            className="md:hidden p-2 -mr-2"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle menu"
-          >
-            {mobileOpen ? (
-              <X size={22} color={palette.text} />
-            ) : (
-              <Menu size={22} color={palette.text} />
-            )}
-          </button>
-        </div>
-
-        {/* Fixed Scroll Progress Telemetry Line */}
-        <div className="h-[2px] w-full bg-[#3D6E8F]/20">
-          <div
-            className="h-full transition-[width] duration-75"
-            style={{
-              width: `${Math.round(scrollProgress * 100)}%`,
-              background: `linear-gradient(90deg, ${palette.lineBright}, ${palette.amber})`,
-            }}
-          />
-        </div>
-
-        {mobileOpen && (
-          <div
-            className="md:hidden px-5 pb-5 flex flex-col gap-1 bg-[#0A1A2E]/95 backdrop-blur-xl"
-            style={{ borderTop: `1px solid ${palette.line}33` }}
-          >
-            {sheets.map((s) => (
-              <button
-                type="button"
-                key={s.id}
-                onClick={() => scrollTo(s.id)}
+            {/* Right Action Cluster (Desktop) */}
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
+              <div
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] whitespace-nowrap shrink-0"
                 style={{
+                  borderColor: "rgba(61, 110, 143, 0.45)",
+                  backgroundColor: "rgba(10, 26, 46, 0.78)",
                   fontFamily: mono,
-                  color: activeSheet === s.id ? palette.amber : palette.muted,
-                  borderColor: `${palette.line}25`,
                 }}
-                className="text-left text-sm py-3 border-b"
+                title="Portfolio Views & Likes"
               >
-                <span style={{ color: palette.amber }}>{s.num}</span> — {s.label}
-              </button>
-            ))}
-            <div className="mt-3 grid grid-cols-2 gap-2">
+                <span className="inline-flex items-center gap-1 text-[#8CA0B8]">
+                  <Eye size={12} color={palette.lineBright} />
+                  <span className="text-[#EAF0F6]">{viewsCount}</span>
+                </span>
+                <span className="h-3 w-px bg-[#3D6E8F]/45" />
+                <button
+                  type="button"
+                  onClick={handleToggleLike}
+                  data-cursor="like"
+                  aria-label={hasLiked ? "Unlike portfolio" : "Like portfolio"}
+                  className={`inline-flex items-center gap-1 transition-transform ${
+                    likePulse ? "scale-125" : "hover:scale-105"
+                  }`}
+                  style={{ color: hasLiked ? "#F43F5E" : palette.amber }}
+                >
+                  <Heart size={12} fill={hasLiked ? "#F43F5E" : "none"} />
+                  <span>{likesCount}</span>
+                </button>
+              </div>
+
               <a
                 href={akashCv}
                 download="Akash_Kushwaha_CV.pdf"
-                onClick={() => setMobileOpen(false)}
-                style={{ borderColor: palette.lineBright, color: palette.lineBright, fontFamily: mono }}
-                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold py-3 border rounded-sm"
+                style={{
+                  borderColor: "rgba(94, 200, 222, 0.5)",
+                  color: palette.lineBright,
+                  fontFamily: mono,
+                }}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border rounded-full hover:bg-[#5EC8DE]/12 transition-colors whitespace-nowrap shrink-0"
               >
-                <Download size={14} /> DOWNLOAD CV
+                <Download size={13} /> CV
               </a>
+
               <a
                 href="mailto:908akashkushwaha@gmail.com"
-                onClick={() => setMobileOpen(false)}
-                style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
-                className="text-center text-xs font-semibold py-3 rounded-sm"
+                style={{
+                  backgroundColor: palette.amber,
+                  color: palette.ink,
+                  fontFamily: mono,
+                  boxShadow: "0 0 18px rgba(242, 166, 90, 0.35)",
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-3.5 py-1.5 rounded-full hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
               >
-                EMAIL AKASH →
+                Hire Me <ArrowUpRight size={13} />
               </a>
             </div>
+
+            {/* Right Action Cluster (Mobile & Tablet) */}
+            <div className="lg:hidden flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleToggleLike}
+                data-cursor="like"
+                aria-label="Like portfolio"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-mono whitespace-nowrap"
+                style={{
+                  borderColor: `${palette.line}60`,
+                  backgroundColor: "rgba(10, 26, 46, 0.8)",
+                  color: hasLiked ? "#F43F5E" : palette.amber,
+                }}
+              >
+                <Heart size={12} fill={hasLiked ? "#F43F5E" : "none"} />
+                <span>{likesCount}</span>
+              </button>
+              <a
+                href={akashCv}
+                download="Akash_Kushwaha_CV.pdf"
+                aria-label="Download CV"
+                style={{
+                  borderColor: "rgba(94, 200, 222, 0.5)",
+                  color: palette.lineBright,
+                  fontFamily: mono,
+                }}
+                className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 border rounded-full whitespace-nowrap"
+              >
+                <Download size={12} /> CV
+              </a>
+              <button
+                type="button"
+                className="p-2 rounded-full border border-[#3D6E8F]/45 bg-[#0A1A2E]/70"
+                onClick={() => setMobileOpen((v) => !v)}
+                aria-label="Toggle menu"
+              >
+                {mobileOpen ? (
+                  <X size={18} color={palette.text} />
+                ) : (
+                  <Menu size={18} color={palette.text} />
+                )}
+              </button>
+            </div>
           </div>
-        )}
+
+          {/* Sleek Scroll Progress Laser Line */}
+          <div className="h-[2px] w-full bg-[#3D6E8F]/20">
+            <div
+              className="h-full transition-[width] duration-75"
+              style={{
+                width: `${Math.round(scrollProgress * 100)}%`,
+                background: `linear-gradient(90deg, ${palette.lineBright}, ${palette.amber})`,
+              }}
+            />
+          </div>
+
+          {/* Mobile Glass Drawer */}
+          {mobileOpen && (
+            <div
+              className="lg:hidden px-4 py-4 bg-[#071426]/95 backdrop-blur-2xl"
+              style={{ borderTop: `1px solid ${palette.line}33` }}
+            >
+              <div className="grid grid-cols-2 gap-2">
+                {sheets.map((s) => {
+                  const isActive = activeSheet === s.id;
+                  const cleanLabel = s.label.charAt(0) + s.label.slice(1).toLowerCase();
+                  return (
+                    <button
+                      type="button"
+                      key={s.id}
+                      onClick={() => scrollTo(s.id)}
+                      style={{
+                        fontFamily: mono,
+                        color: isActive ? palette.text : palette.muted,
+                        borderColor: isActive ? "rgba(94,200,222,0.5)" : "rgba(61,110,143,0.3)",
+                        background: isActive
+                          ? "linear-gradient(90deg, rgba(94,200,222,0.16), rgba(242,166,90,0.16))"
+                          : "rgba(10,26,46,0.6)",
+                      }}
+                      className="text-left text-xs px-3 py-2.5 rounded-lg border transition-colors"
+                    >
+                      <span style={{ color: palette.amber }}>{s.num}</span> · {cleanLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-3 pt-3 border-t border-[#3D6E8F]/25 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#8CA0B8]">
+                  <Eye size={13} color={palette.lineBright} />
+                  {viewsCount} views
+                </span>
+                <a
+                  href="mailto:908akashkushwaha@gmail.com"
+                  onClick={() => setMobileOpen(false)}
+                  style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded-full"
+                >
+                  Hire Me <ArrowUpRight size={13} />
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Interactive 3D HUD Notice when Orbit/Pan is active */}
@@ -673,12 +844,11 @@ export default function Portfolio() {
 
       {/* Main Content Wrapper (fades slightly when actively orbiting/panning 3D world) */}
       <div
-        className={`relative z-10 pt-16 transition-opacity duration-300 ${
-          isInteractive3D ? "pointer-events-none opacity-30" : "opacity-100"
-        }`}
+        className={`relative z-10 pt-20 sm:pt-24 transition-opacity duration-300 ${isInteractive3D ? "pointer-events-none opacity-30" : "opacity-100"
+          }`}
       >
         {/* ---------------------------------------------------------- HERO */}
-        <section id="hero" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-8 sm:pt-12 md:pt-16 pb-16">
+        <section id="hero" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-6 sm:pt-10 md:pt-14 pb-16">
           <Reveal>
             <div
               className="relative backdrop-blur-md shadow-2xl"
@@ -755,15 +925,51 @@ export default function Portfolio() {
                     <button
                       type="button"
                       onClick={() => setSceneMode("pan")}
+                      data-cursor="pan"
                       style={{ borderColor: `${palette.line}80`, color: palette.lineBright, fontFamily: mono }}
                       className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-3 border rounded-sm hover:border-[#F2A65A] hover:text-[#F2A65A] transition-colors"
                     >
                       <Move size={15} /> PAN 3D STAGE
                     </button>
                   </div>
+
+                  {/* Live Portfolio Views & Like Bar */}
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <div
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border text-xs"
+                      style={{
+                        borderColor: `${palette.line}50`,
+                        backgroundColor: "rgba(7, 19, 35, 0.72)",
+                        fontFamily: mono,
+                      }}
+                    >
+                      <Eye size={14} color={palette.lineBright} />
+                      <span style={{ color: palette.muted }}>PORTFOLIO VIEWS:</span>
+                      <span style={{ color: palette.text }} className="font-semibold">
+                        {viewsCount.toLocaleString()}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleLike}
+                      data-cursor="like"
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border text-xs transition-all ${likePulse ? "scale-105" : "hover:scale-[1.02]"
+                        }`}
+                      style={{
+                        borderColor: hasLiked ? "rgba(244, 63, 94, 0.7)" : `${palette.amber}65`,
+                        backgroundColor: hasLiked ? "rgba(244, 63, 94, 0.14)" : "rgba(242, 166, 90, 0.1)",
+                        color: hasLiked ? "#FDA4AF" : palette.amber,
+                        fontFamily: mono,
+                      }}
+                    >
+                      <Heart size={14} fill={hasLiked ? "#F43F5E" : "none"} color={hasLiked ? "#F43F5E" : palette.amber} />
+                      <span>{hasLiked ? "LIKED" : "LIKE PORTFOLIO"}</span>
+                      <span className="font-semibold">({likesCount.toLocaleString()})</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* Right Column: Akash's Portrait in 3D Holographic CAD Frame */}
+                {/* Right Column: Akash's Real Portrait in 3D Holographic Frame */}
                 <div className="lg:col-span-5 order-1 lg:order-2 flex justify-center">
                   <TiltCard3D maxTilt={11} className="w-full max-w-[300px] sm:max-w-[340px]">
                     <div
@@ -780,7 +986,7 @@ export default function Portfolio() {
                       <span className="absolute -bottom-1.5 -left-1.5 w-4 h-4 border-b-2 border-l-2 border-[#F2A65A]" />
                       <span className="absolute -bottom-1.5 -right-1.5 w-4 h-4 border-b-2 border-r-2 border-[#F2A65A]" />
 
-                      {/* Portrait Viewport */}
+                      {/* Portrait Viewport (Real Photo Only) */}
                       <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-[2px] border border-[#3D6E8F]/45 bg-[#071323]">
                         <img
                           src={akashPhoto}
@@ -796,6 +1002,7 @@ export default function Portfolio() {
                               "linear-gradient(180deg, transparent, rgba(94, 200, 222, 0.26), transparent)",
                           }}
                         />
+
                         {/* Bottom Vignette */}
                         <div
                           aria-hidden="true"
@@ -840,16 +1047,16 @@ export default function Portfolio() {
                 </div>
               </div>
 
-              {/* Title block strip */}
+              {/* Production Impact Strip */}
               <div
                 className="grid grid-cols-2 md:grid-cols-4 border-t"
                 style={{ borderColor: `${palette.line}55` }}
               >
                 {[
-                  { k: "ENGINEER", v: "A. Kushwaha" },
-                  { k: "LOCATION", v: "India (Open to relocate)" },
-                  { k: "STATUS", v: "Open to work · Any city" },
-                  { k: "SECTION", v: "01 / 06" },
+                  { k: "EXPERIENCE", v: "1.5+ Years (.NET / React)" },
+                  { k: "PROD SCALE", v: "100+ Outlets (Payments)" },
+                  { k: "LIVE APPS", v: "3 Shipped Platforms" },
+                  { k: "AVAILABILITY", v: "Pan-India · Relocate Ready" },
                 ].map((c, i) => (
                   <div
                     key={c.k}
@@ -860,7 +1067,7 @@ export default function Portfolio() {
                     }}
                   >
                     <p
-                      style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
+                      style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.15em" }}
                       className="text-[10px]"
                     >
                       {c.k}
@@ -881,7 +1088,19 @@ export default function Portfolio() {
             <SheetHeader num="01" label="ABOUT" title="Engineering mindset" />
           </Reveal>
           <Reveal delay={80}>
-            <div className="grid md:grid-cols-3 gap-6 md:gap-10">
+            <PageHolderMobileBadge
+              src={akashPresent}
+              side="left"
+              tag="01 · ABOUT"
+              caption="First-principles engineering & zero bottlenecks."
+            />
+            <div className="relative grid md:grid-cols-3 gap-6 md:gap-10">
+              <PageHolderAnime
+                src={akashHoldLeft}
+                side="left"
+                tag="01 · ABOUT"
+                caption="First-principles engineering & zero bottlenecks."
+              />
               <div
                 className="md:col-span-2 space-y-5 p-6 sm:p-8 backdrop-blur-md"
                 style={{
@@ -928,7 +1147,7 @@ export default function Portfolio() {
                     SYSTEM PROFILE
                   </p>
                   {[
-                    ["Experience", "1+ year, production"],
+                    ["Experience", "1.5+ years, production"],
                     ["Core stack", ".NET 8/10 · React 19 · TS"],
                     ["Data & Real-Time", "PostgreSQL · Redis · SSE"],
                     ["Relocation", "Anywhere in India"],
@@ -961,56 +1180,70 @@ export default function Portfolio() {
             />
           </Reveal>
           <Reveal delay={80}>
-            <TiltCard3D maxTilt={4}>
-              <div
-                className="backdrop-blur-md"
-                style={{ border: `1px solid ${palette.line}50`, backgroundColor: palette.panel }}
-              >
+            <PageHolderMobileBadge
+              src={akashPresent}
+              side="right"
+              tag="02 · WORK"
+              caption="Powering 100+ outlets & real-time QR ordering!"
+            />
+            <div className="relative">
+              <PageHolderAnime
+                src={akashHoldRight}
+                side="right"
+                tag="02 · WORK"
+                caption="Powering 100+ outlets & real-time QR ordering!"
+              />
+              <TiltCard3D maxTilt={4}>
                 <div
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-5 border-b"
-                  style={{ borderColor: `${palette.line}33` }}
+                  className="backdrop-blur-md"
+                  style={{ border: `1px solid ${palette.line}50`, backgroundColor: palette.panel }}
                 >
-                  <div>
-                    <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
-                      Software Engineer
-                    </h3>
-                    <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
-                      Sigmoss Systems Private Limited
-                    </p>
+                  <div
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 sm:px-6 py-5 border-b"
+                    style={{ borderColor: `${palette.line}33` }}
+                  >
+                    <div>
+                      <h3 style={{ color: palette.text, fontFamily: display }} className="text-xl font-semibold">
+                        Software Engineer
+                      </h3>
+                      <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
+                        Sigmoss Systems Private Limited
+                      </p>
+                    </div>
+                    <div className="flex flex-col sm:items-end gap-1">
+                      <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
+                        APR 2025 — PRESENT
+                      </span>
+                      <span
+                        style={{ color: palette.muted, fontFamily: mono }}
+                        className="text-xs flex items-center gap-1"
+                      >
+                        <MapPin size={12} /> Bangalore, India
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-col sm:items-end gap-1">
-                    <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
-                      APR 2025 — PRESENT
-                    </span>
-                    <span
-                      style={{ color: palette.muted, fontFamily: mono }}
-                      className="text-xs flex items-center gap-1"
-                    >
-                      <MapPin size={12} /> Bangalore, India
-                    </span>
-                  </div>
-                </div>
 
-                <ul className="px-5 sm:px-6 py-6 space-y-4">
-                  {[
-                    "Integrated PhonePe and Paytm payment gateways into ASP.NET Web API — checksum verification, callback handling and idempotent payment processing for secure, reliable transactions.",
-                    "Built a QR-based digital ordering system with React and ASP.NET Core, enabling contactless menu browsing and reducing order errors and customer wait time.",
-                    "Built and optimized inventory and order management REST APIs with EF Core and LINQ — improved query performance through indexing and eliminated N+1 query patterns.",
-                    "Worked across .NET Framework 4.x and ASP.NET Core simultaneously — debugging legacy MVC modules while shipping new Web API features.",
-                    "Resolved production incidents through structured log analysis and root-cause investigation, reducing recurring errors and improving uptime.",
-                  ].map((point, i) => (
-                    <li key={i} className="flex gap-3 sm:gap-4">
-                      <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs pt-1 shrink-0">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <span style={{ color: palette.text, fontFamily: body }} className="text-sm leading-relaxed">
-                        {point}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </TiltCard3D>
+                  <ul className="px-5 sm:px-6 py-6 space-y-4">
+                    {[
+                      "Integrated PhonePe and Paytm payment gateways into ASP.NET Core Web API with checksum verification, callback URL handling, and idempotent processing — eliminating duplicate transactions across 100+ live restaurant outlets.",
+                      "Built a QR-based contactless ordering platform (menu, cart, order placement, online payment) using React.js, Context API, ASP.NET Core Web API, SQL Server, and Azure App Service, running live across 2 outlets (~50 orders/day).",
+                      "Developed a Kitchen Display System (KDS) in React and ASP.NET Core with 3-second order polling for real-time kitchen intake.",
+                      "Optimized inventory and order-management REST APIs with EF Core and LINQ by eliminating N+1 query patterns and tuning SQL Server queries under production traffic.",
+                      "Root-caused a production order-sync failure by tracing database-stored API logs, identifying an unresponsive external order-push API that stopped syncing after 3 client retries.",
+                    ].map((point, i) => (
+                      <li key={i} className="flex gap-3 sm:gap-4">
+                        <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs pt-1 shrink-0">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span style={{ color: palette.text, fontFamily: body }} className="text-sm leading-relaxed">
+                          {point}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </TiltCard3D>
+            </div>
           </Reveal>
         </section>
 
@@ -1024,7 +1257,19 @@ export default function Portfolio() {
               subtitle="Independent projects with moving 3D previews — drag to pan slides or open the full interactive Pan & Zoom inspector."
             />
           </Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+          <PageHolderMobileBadge
+            src={akashPresent}
+            side="left"
+            tag="03 · BUILDS"
+            caption="Drag & PAN any live project preview frame!"
+          />
+          <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+            <PageHolderAnime
+              src={akashHoldLeft}
+              side="left"
+              tag="03 · BUILDS"
+              caption="Drag & PAN any live project preview frame!"
+            />
             {projects.map((p, i) => {
               const isWideFeatured = i === projects.length - 1 && projects.length % 2 === 1;
               const primaryLink = p.href ?? p.repoHref ?? "#";
@@ -1204,189 +1449,203 @@ export default function Portfolio() {
             />
           </Reveal>
           <Reveal delay={80}>
-            {/* Category Filter Bar + View Switcher */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-              <div className="flex flex-wrap gap-2">
-                {skillCategories.map((cat) => {
-                  const active = selectedSkillCat === cat;
-                  return (
-                    <button
-                      type="button"
-                      key={cat}
-                      onClick={() => setSelectedSkillCat(cat)}
-                      style={{
-                        fontFamily: mono,
-                        borderColor: active ? palette.amber : `${palette.line}50`,
-                        backgroundColor: active ? "rgba(242,166,90,0.16)" : palette.panel,
-                        color: active ? palette.amber : palette.muted,
-                      }}
-                      className="text-xs px-3 py-1.5 border rounded-sm transition-colors hover:text-white"
-                    >
-                      {cat.toUpperCase()}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                className="inline-flex items-center p-1 rounded-sm border self-start sm:self-auto"
-                style={{
-                  borderColor: `${palette.line}55`,
-                  backgroundColor: palette.panel,
-                  fontFamily: mono,
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSkillView("deck")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
-                  style={{
-                    backgroundColor: skillView === "deck" ? "rgba(94,200,222,0.18)" : "transparent",
-                    color: skillView === "deck" ? palette.lineBright : palette.muted,
-                  }}
-                >
-                  <Layers size={12} /> 3D DECK
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSkillView("table")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
-                  style={{
-                    backgroundColor: skillView === "table" ? "rgba(94,200,222,0.18)" : "transparent",
-                    color: skillView === "table" ? palette.lineBright : palette.muted,
-                  }}
-                >
-                  <Table2 size={12} /> BOM TABLE
-                </button>
-              </div>
-            </div>
-
-            {skillView === "deck" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {skillCategories
-                  .filter((cat) => cat !== "All" && (selectedSkillCat === "All" || selectedSkillCat === cat))
-                  .map((cat) => {
-                    const items = skills.filter((s) => s.cat === cat);
-                    const meta = skillDeckMeta[cat];
+            <PageHolderMobileBadge
+              src={akashPresent}
+              side="right"
+              tag="04 · STACK"
+              caption=".NET 8/10 · React 19 · Redis MQ · SignalR"
+            />
+            <div className="relative">
+              <PageHolderAnime
+                src={akashHoldRight}
+                side="right"
+                tag="04 · STACK"
+                caption=".NET 8/10 · React 19 · Redis MQ · SignalR"
+              />
+              {/* Category Filter Bar + View Switcher */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                <div className="flex flex-wrap gap-2">
+                  {skillCategories.map((cat) => {
+                    const active = selectedSkillCat === cat;
                     return (
-                      <TiltCard3D key={cat} maxTilt={7} className="h-full">
-                        <div
-                          className="relative p-5 h-full flex flex-col backdrop-blur-md"
-                          style={{
-                            border: `1px solid ${palette.line}55`,
-                            backgroundColor: palette.panel,
-                          }}
-                        >
-                          <CornerMark style={{ top: -5, left: -5 }} />
-                          <CornerMark style={{ top: -5, right: -5 }} />
-                          <CornerMark style={{ bottom: -5, left: -5 }} />
-                          <CornerMark style={{ bottom: -5, right: -5 }} />
-
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <span
-                              className="text-[10px] font-mono tracking-widest"
-                              style={{ color: palette.amber }}
-                            >
-                              {meta.code} // {items.length} ITEMS
-                            </span>
-                            <span
-                              className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
-                              style={{
-                                borderColor: `${palette.lineBright}40`,
-                                color: palette.lineBright,
-                              }}
-                            >
-                              {cat.toUpperCase()}
-                            </span>
-                          </div>
-
-                          <h3
-                            style={{ color: palette.text, fontFamily: display }}
-                            className="text-lg font-semibold"
-                          >
-                            {cat}
-                          </h3>
-                          <p
-                            style={{ color: palette.muted, fontFamily: body }}
-                            className="text-xs mt-1 mb-4 leading-relaxed"
-                          >
-                            {meta.summary}
-                          </p>
-
-                          <div className="flex flex-wrap gap-2 mt-auto">
-                            {items.map((skill) => (
-                              <div
-                                key={skill.item}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border text-xs"
-                                style={{
-                                  borderColor: `${palette.line}45`,
-                                  backgroundColor: "rgba(10, 26, 46, 0.72)",
-                                }}
-                              >
-                                <span
-                                  style={{ color: palette.amber, fontFamily: mono }}
-                                  className="text-[10px]"
-                                >
-                                  {skill.item}
-                                </span>
-                                <span style={{ color: palette.text, fontFamily: body }}>
-                                  {skill.name}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </TiltCard3D>
+                      <button
+                        type="button"
+                        key={cat}
+                        onClick={() => setSelectedSkillCat(cat)}
+                        style={{
+                          fontFamily: mono,
+                          borderColor: active ? palette.amber : `${palette.line}50`,
+                          backgroundColor: active ? "rgba(242,166,90,0.16)" : palette.panel,
+                          color: active ? palette.amber : palette.muted,
+                        }}
+                        className="text-xs px-3 py-1.5 border rounded-sm transition-colors hover:text-white"
+                      >
+                        {cat.toUpperCase()}
+                      </button>
                     );
                   })}
-              </div>
-            ) : (
-              <div
-                className="backdrop-blur-md"
-                style={{ border: `1px solid ${palette.line}45`, backgroundColor: palette.panel }}
-              >
+                </div>
+
                 <div
-                  className="hidden sm:grid grid-cols-[70px_1fr_160px] px-6 py-3 border-b"
-                  style={{ borderColor: `${palette.line}33`, fontFamily: mono }}
+                  className="inline-flex items-center p-1 rounded-sm border self-start sm:self-auto"
+                  style={{
+                    borderColor: `${palette.line}55`,
+                    backgroundColor: palette.panel,
+                    fontFamily: mono,
+                  }}
                 >
-                  <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
-                    ITEM
-                  </span>
-                  <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
-                    DESIGNATION
-                  </span>
-                  <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
-                    CATEGORY
-                  </span>
-                </div>
-                <div>
-                  {filteredSkills.map((skill, i) => (
-                    <div
-                      key={skill.name}
-                      className="grid grid-cols-[44px_1fr_auto] sm:grid-cols-[70px_1fr_160px] px-4 sm:px-6 py-3 items-center gap-2"
-                      style={{
-                        borderBottom:
-                          i === filteredSkills.length - 1 ? "none" : `1px solid ${palette.line}22`,
-                        backgroundColor: i % 2 === 1 ? "rgba(255,255,255,0.02)" : "transparent",
-                      }}
-                    >
-                      <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
-                        {skill.item}
-                      </span>
-                      <span style={{ color: palette.text, fontFamily: body }} className="text-sm">
-                        {skill.name}
-                      </span>
-                      <span
-                        style={{ color: palette.lineBright, fontFamily: mono }}
-                        className="text-[11px] text-right sm:text-left"
-                      >
-                        {skill.cat}
-                      </span>
-                    </div>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSkillView("deck")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
+                    style={{
+                      backgroundColor: skillView === "deck" ? "rgba(94,200,222,0.18)" : "transparent",
+                      color: skillView === "deck" ? palette.lineBright : palette.muted,
+                    }}
+                  >
+                    <Layers size={12} /> 3D DECK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSkillView("table")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
+                    style={{
+                      backgroundColor: skillView === "table" ? "rgba(94,200,222,0.18)" : "transparent",
+                      color: skillView === "table" ? palette.lineBright : palette.muted,
+                    }}
+                  >
+                    <Table2 size={12} /> BOM TABLE
+                  </button>
                 </div>
               </div>
-            )}
+
+              {skillView === "deck" ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {skillCategories
+                    .filter((cat) => cat !== "All" && (selectedSkillCat === "All" || selectedSkillCat === cat))
+                    .map((cat) => {
+                      const items = skills.filter((s) => s.cat === cat);
+                      const meta = skillDeckMeta[cat];
+                      return (
+                        <TiltCard3D key={cat} maxTilt={7} className="h-full">
+                          <div
+                            className="relative p-5 h-full flex flex-col backdrop-blur-md"
+                            style={{
+                              border: `1px solid ${palette.line}55`,
+                              backgroundColor: palette.panel,
+                            }}
+                          >
+                            <CornerMark style={{ top: -5, left: -5 }} />
+                            <CornerMark style={{ top: -5, right: -5 }} />
+                            <CornerMark style={{ bottom: -5, left: -5 }} />
+                            <CornerMark style={{ bottom: -5, right: -5 }} />
+
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span
+                                className="text-[10px] font-mono tracking-widest"
+                                style={{ color: palette.amber }}
+                              >
+                                {meta.code} // {items.length} ITEMS
+                              </span>
+                              <span
+                                className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
+                                style={{
+                                  borderColor: `${palette.lineBright}40`,
+                                  color: palette.lineBright,
+                                }}
+                              >
+                                {cat.toUpperCase()}
+                              </span>
+                            </div>
+
+                            <h3
+                              style={{ color: palette.text, fontFamily: display }}
+                              className="text-lg font-semibold"
+                            >
+                              {cat}
+                            </h3>
+                            <p
+                              style={{ color: palette.muted, fontFamily: body }}
+                              className="text-xs mt-1 mb-4 leading-relaxed"
+                            >
+                              {meta.summary}
+                            </p>
+
+                            <div className="flex flex-wrap gap-2 mt-auto">
+                              {items.map((skill) => (
+                                <div
+                                  key={skill.item}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border text-xs"
+                                  style={{
+                                    borderColor: `${palette.line}45`,
+                                    backgroundColor: "rgba(10, 26, 46, 0.72)",
+                                  }}
+                                >
+                                  <span
+                                    style={{ color: palette.amber, fontFamily: mono }}
+                                    className="text-[10px]"
+                                  >
+                                    {skill.item}
+                                  </span>
+                                  <span style={{ color: palette.text, fontFamily: body }}>
+                                    {skill.name}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </TiltCard3D>
+                      );
+                    })}
+                </div>
+              ) : (
+                <div
+                  className="backdrop-blur-md"
+                  style={{ border: `1px solid ${palette.line}45`, backgroundColor: palette.panel }}
+                >
+                  <div
+                    className="hidden sm:grid grid-cols-[70px_1fr_160px] px-6 py-3 border-b"
+                    style={{ borderColor: `${palette.line}33`, fontFamily: mono }}
+                  >
+                    <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
+                      ITEM
+                    </span>
+                    <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
+                      DESIGNATION
+                    </span>
+                    <span style={{ color: palette.muted }} className="text-[11px] tracking-widest">
+                      CATEGORY
+                    </span>
+                  </div>
+                  <div>
+                    {filteredSkills.map((skill, i) => (
+                      <div
+                        key={skill.name}
+                        className="grid grid-cols-[44px_1fr_auto] sm:grid-cols-[70px_1fr_160px] px-4 sm:px-6 py-3 items-center gap-2"
+                        style={{
+                          borderBottom:
+                            i === filteredSkills.length - 1 ? "none" : `1px solid ${palette.line}22`,
+                          backgroundColor: i % 2 === 1 ? "rgba(255,255,255,0.02)" : "transparent",
+                        }}
+                      >
+                        <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
+                          {skill.item}
+                        </span>
+                        <span style={{ color: palette.text, fontFamily: body }} className="text-sm">
+                          {skill.name}
+                        </span>
+                        <span
+                          style={{ color: palette.lineBright, fontFamily: mono }}
+                          className="text-[11px] text-right sm:text-left"
+                        >
+                          {skill.cat}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </Reveal>
         </section>
 
@@ -1396,51 +1655,65 @@ export default function Portfolio() {
             <SheetHeader num="05" label="EDUCATION" title="Foundation" />
           </Reveal>
           <Reveal delay={80}>
-            <TiltCard3D maxTilt={4}>
-              <div
-                className="p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 backdrop-blur-md"
-                style={{ border: `1px solid ${palette.line}45`, backgroundColor: palette.panel }}
-              >
-                <div>
-                  <h3 style={{ color: palette.text, fontFamily: display }} className="text-lg font-semibold">
-                    Bachelor of Technology (B.Tech.)
-                  </h3>
-                  <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
-                    Madan Mohan Malaviya University of Technology
-                  </p>
-                  <p
-                    style={{ color: palette.muted, fontFamily: mono }}
-                    className="text-xs mt-1 flex items-center gap-1"
-                  >
-                    <MapPin size={12} /> Gorakhpur, UP
-                  </p>
-                </div>
-                <div className="flex gap-8">
+            <PageHolderMobileBadge
+              src={akashPresent}
+              side="left"
+              tag="05 · EDU"
+              caption="B.Tech. @ MMMUT · Built for scale."
+            />
+            <div className="relative">
+              <PageHolderAnime
+                src={akashHoldLeft}
+                side="left"
+                tag="05 · EDU"
+                caption="B.Tech. @ MMMUT · Built for scale."
+              />
+              <TiltCard3D maxTilt={4}>
+                <div
+                  className="p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 backdrop-blur-md"
+                  style={{ border: `1px solid ${palette.line}45`, backgroundColor: palette.panel }}
+                >
                   <div>
-                    <p
-                      style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
-                      className="text-[10px]"
-                    >
-                      CGPA
+                    <h3 style={{ color: palette.text, fontFamily: display }} className="text-lg font-semibold">
+                      Bachelor of Technology (B.Tech.)
+                    </h3>
+                    <p style={{ color: palette.lineBright, fontFamily: mono }} className="text-sm mt-1">
+                      Madan Mohan Malaviya University of Technology
                     </p>
-                    <p style={{ color: palette.text, fontFamily: mono }} className="text-base sm:text-lg mt-1">
-                      7.05 / 10
+                    <p
+                      style={{ color: palette.muted, fontFamily: mono }}
+                      className="text-xs mt-1 flex items-center gap-1"
+                    >
+                      <MapPin size={12} /> Gorakhpur, UP
                     </p>
                   </div>
-                  <div>
-                    <p
-                      style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
-                      className="text-[10px]"
-                    >
-                      DURATION
-                    </p>
-                    <p style={{ color: palette.text, fontFamily: mono }} className="text-base sm:text-lg mt-1">
-                      2020 — 2024
-                    </p>
+                  <div className="flex gap-8">
+                    <div>
+                      <p
+                        style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
+                        className="text-[10px]"
+                      >
+                        CGPA
+                      </p>
+                      <p style={{ color: palette.text, fontFamily: mono }} className="text-base sm:text-lg mt-1">
+                        7.05 / 10
+                      </p>
+                    </div>
+                    <div>
+                      <p
+                        style={{ color: palette.muted, fontFamily: mono, letterSpacing: "0.15em" }}
+                        className="text-[10px]"
+                      >
+                        DURATION
+                      </p>
+                      <p style={{ color: palette.text, fontFamily: mono }} className="text-base sm:text-lg mt-1">
+                        2020 — 2024
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </TiltCard3D>
+              </TiltCard3D>
+            </div>
           </Reveal>
         </section>
 
@@ -1451,6 +1724,18 @@ export default function Portfolio() {
               className="relative p-6 sm:p-10 md:p-14 text-center backdrop-blur-md"
               style={{ border: `1px solid ${palette.line}55`, backgroundColor: palette.panel }}
             >
+              <PageHolderAnime
+                src={akashHoldRight}
+                side="right"
+                tag="06 · HIRE ME"
+                caption="Ready to relocate anywhere in India!"
+              />
+              <PageHolderMobileBadge
+                src={akashPresent}
+                side="right"
+                tag="06 · HIRE ME"
+                caption="Ready to relocate anywhere in India!"
+              />
               <CornerMark style={{ top: -7, left: -7 }} />
               <CornerMark style={{ top: -7, right: -7 }} />
               <CornerMark style={{ bottom: -7, left: -7 }} />
@@ -1476,7 +1761,70 @@ export default function Portfolio() {
                 at product and fintech companies. Reach out directly — no forms, no gatekeeping.
               </p>
 
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <div
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm border text-xs font-mono"
+                  style={{
+                    borderColor: `${palette.line}55`,
+                    backgroundColor: "rgba(7,19,35,0.75)",
+                  }}
+                >
+                  <Eye size={14} color={palette.lineBright} />
+                  <span className="text-[#8CA0B8]">VIEWS:</span>
+                  <span className="text-[#EAF0F6] font-semibold">{viewsCount.toLocaleString()}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleLike}
+                  data-cursor="like"
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm border text-xs font-mono transition-all ${likePulse ? "scale-110" : "hover:scale-105"
+                    }`}
+                  style={{
+                    borderColor: hasLiked ? "rgba(244,63,94,0.75)" : `${palette.amber}80`,
+                    backgroundColor: hasLiked ? "rgba(244,63,94,0.16)" : "rgba(242,166,90,0.12)",
+                    color: hasLiked ? "#FDA4AF" : palette.amber,
+                  }}
+                >
+                  <Heart size={14} fill={hasLiked ? "#F43F5E" : "none"} color={hasLiked ? "#F43F5E" : palette.amber} />
+                  <span>{hasLiked ? "APPRECIATED" : "LIKE MY PORTFOLIO"} · {likesCount.toLocaleString()}</span>
+                </button>
+              </div>
+
+              {/* Hiring Team & Agency Quick-Brief */}
+              <div
+                className="mt-6 max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3 text-left p-4 rounded-sm border"
+                style={{
+                  borderColor: `${palette.line}45`,
+                  backgroundColor: "rgba(7, 19, 35, 0.72)",
+                }}
+              >
+                <div>
+                  <p className="text-[10px] font-mono tracking-widest text-[#F2A65A] flex items-center gap-1">
+                    <Briefcase size={11} /> TARGET ROLES
+                  </p>
+                  <p className="text-xs font-mono text-[#EAF0F6] mt-1">
+                    Full-Stack .NET / React Engineer
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-mono tracking-widest text-[#5EC8DE]">
+                    ENGAGEMENT
+                  </p>
+                  <p className="text-xs font-mono text-[#EAF0F6] mt-1">
+                    Full-Time · Product &amp; Agency Teams
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-mono tracking-widest text-emerald-400">
+                    RELOCATION
+                  </p>
+                  <p className="text-xs font-mono text-[#EAF0F6] mt-1">
+                    Anywhere in India (Immediate)
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <a
                   href="mailto:908akashkushwaha@gmail.com"
                   style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
@@ -1484,6 +1832,15 @@ export default function Portfolio() {
                 >
                   <Mail size={16} /> 908akashkushwaha@gmail.com
                 </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy("email", "908akashkushwaha@gmail.com")}
+                  style={{ borderColor: `${palette.amber}65`, color: palette.amber, fontFamily: mono }}
+                  className="inline-flex items-center gap-1.5 text-xs px-3.5 py-3 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
+                >
+                  {copiedField === "email" ? <Check size={15} /> : <Copy size={15} />}
+                  {copiedField === "email" ? "COPIED" : "COPY EMAIL"}
+                </button>
                 <a
                   href="tel:+917019748875"
                   style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
@@ -1491,6 +1848,15 @@ export default function Portfolio() {
                 >
                   <Phone size={16} /> +91-7019748875
                 </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy("phone", "+917019748875")}
+                  style={{ borderColor: `${palette.line}70`, color: palette.muted, fontFamily: mono }}
+                  className="inline-flex items-center gap-1.5 text-xs px-3.5 py-3 border rounded-sm hover:text-white hover:border-white transition-colors"
+                >
+                  {copiedField === "phone" ? <Check size={15} color="#34D399" /> : <Copy size={15} />}
+                  {copiedField === "phone" ? "COPIED" : "COPY NO."}
+                </button>
                 <a
                   href="https://www.linkedin.com/in/akash-kushwaha-35b812227/"
                   target="_blank"

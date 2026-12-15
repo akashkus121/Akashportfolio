@@ -137,6 +137,7 @@ export default function MovingProjectGallery({
       <div className="mt-5 mb-5">
         {/* Main Moving 3D Viewport */}
         <div
+          data-cursor="pan"
           onPointerDown={onStagePointerDown}
           onPointerMove={onStagePointerMove}
           onPointerUp={onStagePointerUp}

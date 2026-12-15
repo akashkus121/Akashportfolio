@@ -116,6 +116,28 @@ body,
   animation: scanline-sweep 5.5s ease-in-out infinite;
 }
 
+@keyframes companion-bob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1.5deg);
+  }
+}
+
+.animate-companion-bob {
+  animation: companion-bob 4.2s ease-in-out infinite;
+}
+
+/* Hide native pointer when CustomCursor is active */
+@media (hover: hover) and (pointer: fine) {
+  .custom-cursor-active,
+  .custom-cursor-active * {
+    cursor: none !important;
+  }
+}
+
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid #5ec8de;

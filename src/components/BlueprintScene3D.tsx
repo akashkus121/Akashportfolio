@@ -446,6 +446,7 @@ export default function BlueprintScene3D({
     <div
       ref={containerRef}
       aria-hidden="true"
+      data-cursor={mode !== "ambient" ? "pan" : undefined}
       className={`fixed inset-0 z-0 select-none transition-opacity duration-500 ${cursorClass}`}
     />
   );
