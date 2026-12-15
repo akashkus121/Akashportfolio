@@ -1261,23 +1261,24 @@ export default function Portfolio() {
                 }}
               >
                 <p className="leading-relaxed text-sm sm:text-base">
-                  Akash is a{" "}
+                  I'm a{" "}
                   <span style={{ color: palette.lineBright }} className="font-medium">
                     Full-Stack Software Engineer
                   </span>{" "}
-                  focused on building resilient, low-latency web and mobile platforms. He approaches
+                  focused on building resilient, low-latency web and mobile platforms. I approach
                   software architecture with first-principles discipline — tracing data flows end to
                   end, eliminating query and network bottlenecks, and designing fault-tolerant
                   services that stay reliable under real production load.
                 </p>
                 <p className="leading-relaxed text-sm sm:text-base">
-                  At Sigmoss Systems, he builds across{" "}
+                  At Sigmoss Systems, I build across{" "}
                   <span style={{ color: palette.text }} className="font-medium">ASP.NET Core</span> and{" "}
                   <span style={{ color: palette.text }} className="font-medium">.NET Framework 4.x</span>,
                   shipping payment integrations, QR ordering systems, and high-performance REST APIs.
-                  Outside work, he architects full-stack products like{" "}
-                  <span style={{ color: palette.text }} className="font-medium">Lumina Atelier</span> and{" "}
-                  <span style={{ color: palette.text }} className="font-medium">Nivaasa</span> — combining
+                  Outside work, I architect full-stack products like{" "}
+                  <span style={{ color: palette.text }} className="font-medium">Lumina Atelier</span>,{" "}
+                  <span style={{ color: palette.text }} className="font-medium">Nivaasa</span>, and{" "}
+                  <span style={{ color: palette.text }} className="font-medium">Tillveda</span> — combining
                   Upstash Redis message queues, real-time SSE/SignalR streams, and Capacitor mobile apps.
                 </p>
               </div>
@@ -1603,7 +1604,7 @@ export default function Portfolio() {
               num="04"
               label="SKILLS"
               title="Skills & Tech Stack"
-              subtitle="Every component that goes into what Akash ships — inspect as a 3D spatial deck or switch to the engineering BOM table."
+              subtitle="Every component that goes into what I ship — inspect as a 3D spatial deck or switch to the engineering BOM table."
               palette={palette}
             />
           </Reveal>
