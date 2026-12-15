@@ -23,6 +23,7 @@ interface MovingProjectGalleryProps {
   slides: ProjectSlide[];
   accentColor?: string;
   amberColor?: string;
+  theme?: "dark" | "light";
 }
 
 export default function MovingProjectGallery({
@@ -30,7 +31,9 @@ export default function MovingProjectGallery({
   slides,
   accentColor = "#5EC8DE",
   amberColor = "#F2A65A",
+  theme = "dark",
 }: MovingProjectGalleryProps) {
+  const isLight = theme === "light";
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [dragOffset, setDragOffset] = useState(0);
@@ -296,8 +299,8 @@ export default function MovingProjectGallery({
         <div
           className="relative mt-2.5 overflow-hidden rounded-sm border py-1.5"
           style={{
-            borderColor: `${accentColor}26`,
-            backgroundColor: "rgba(7,19,35,0.65)",
+            borderColor: `${accentColor}35`,
+            backgroundColor: isLight ? "rgba(241, 245, 249, 0.9)" : "rgba(7,19,35,0.65)",
           }}
         >
           <div className={`flex gap-2 w-max ${isPlaying ? "animate-marquee-strip" : ""} hover:[animation-play-state:paused]`}>
@@ -311,8 +314,14 @@ export default function MovingProjectGallery({
                   onClick={() => goToSlide(realIdx)}
                   className="relative flex items-center gap-2 px-1.5 py-1 rounded-sm border transition-all shrink-0"
                   style={{
-                    borderColor: isCurrent ? amberColor : `${accentColor}30`,
-                    backgroundColor: isCurrent ? "rgba(242,166,90,0.12)" : "rgba(15,36,64,0.65)",
+                    borderColor: isCurrent ? amberColor : `${accentColor}38`,
+                    backgroundColor: isCurrent
+                      ? isLight
+                        ? "rgba(217,119,6,0.14)"
+                        : "rgba(242,166,90,0.12)"
+                      : isLight
+                      ? "rgba(255,255,255,0.9)"
+                      : "rgba(15,36,64,0.65)",
                   }}
                 >
                   <img
@@ -322,7 +331,7 @@ export default function MovingProjectGallery({
                   />
                   <span
                     className="text-[10px] font-mono pr-1 whitespace-nowrap"
-                    style={{ color: isCurrent ? amberColor : "#8CA0B8" }}
+                    style={{ color: isCurrent ? amberColor : isLight ? "#475569" : "#8CA0B8" }}
                   >
                     {slide.label}
                   </span>
@@ -336,7 +345,9 @@ export default function MovingProjectGallery({
       {/* Interactive Pan & Zoom Lightbox Modal */}
       {inspectorOpen && (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-[#06111F]/95 backdrop-blur-lg"
+          className={`fixed inset-0 z-50 flex flex-col backdrop-blur-lg ${
+            isLight ? "bg-[#F3F7FC]/95" : "bg-[#06111F]/95"
+          }`}
           role="dialog"
           aria-modal="true"
           aria-label={`${projectName} interactive pan and zoom viewer`}
@@ -350,31 +361,45 @@ export default function MovingProjectGallery({
               <p className="text-[11px] font-mono tracking-widest" style={{ color: amberColor }}>
                 INTERACTIVE PAN &amp; ZOOM INSPECTOR
               </p>
-              <h4 className="text-sm md:text-base font-semibold text-[#EAF0F6]">
+              <h4
+                className="text-sm md:text-base font-semibold"
+                style={{ color: isLight ? "#0F172A" : "#EAF0F6" }}
+              >
                 {projectName} — {activeSlide.label}
               </h4>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-[#8CA0B8] mr-2">
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono mr-2"
+                style={{ color: isLight ? "#475569" : "#8CA0B8" }}
+              >
                 <Move size={13} color={accentColor} /> Drag image to pan
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
                 aria-label="Zoom out"
-                className="p-2 rounded-sm border border-[#3D6E8F]/50 text-[#EAF0F6] hover:border-white"
+                className="p-2 rounded-sm border transition-colors"
+                style={{
+                  borderColor: `${accentColor}50`,
+                  color: isLight ? "#0F172A" : "#EAF0F6",
+                }}
               >
                 <ZoomOut size={16} />
               </button>
-              <span className="text-xs font-mono text-[#5EC8DE] min-w-[46px] text-center">
+              <span className="text-xs font-mono min-w-[46px] text-center" style={{ color: accentColor }}>
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
                 aria-label="Zoom in"
-                className="p-2 rounded-sm border border-[#3D6E8F]/50 text-[#EAF0F6] hover:border-white"
+                className="p-2 rounded-sm border transition-colors"
+                style={{
+                  borderColor: `${accentColor}50`,
+                  color: isLight ? "#0F172A" : "#EAF0F6",
+                }}
               >
                 <ZoomIn size={16} />
               </button>
@@ -385,7 +410,11 @@ export default function MovingProjectGallery({
                   setPan({ x: 0, y: 0 });
                 }}
                 aria-label="Reset pan and zoom"
-                className="p-2 rounded-sm border border-[#3D6E8F]/50 text-[#EAF0F6] hover:border-white"
+                className="p-2 rounded-sm border transition-colors"
+                style={{
+                  borderColor: `${accentColor}50`,
+                  color: isLight ? "#0F172A" : "#EAF0F6",
+                }}
               >
                 <RotateCcw size={16} />
               </button>
@@ -393,7 +422,8 @@ export default function MovingProjectGallery({
                 type="button"
                 onClick={() => setInspectorOpen(false)}
                 aria-label="Close inspector"
-                className="p-2 rounded-sm border border-[#F2A65A]/60 text-[#F2A65A] hover:bg-[#F2A65A]/10"
+                className="p-2 rounded-sm border"
+                style={{ borderColor: `${amberColor}80`, color: amberColor }}
               >
                 <X size={16} />
               </button>
@@ -439,8 +469,15 @@ export default function MovingProjectGallery({
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm border text-xs font-mono shrink-0 transition-colors"
                 style={{
                   borderColor: idx === activeIndex ? amberColor : `${accentColor}40`,
-                  backgroundColor: idx === activeIndex ? "rgba(242,166,90,0.14)" : "rgba(15,36,64,0.8)",
-                  color: idx === activeIndex ? amberColor : "#EAF0F6",
+                  backgroundColor:
+                    idx === activeIndex
+                      ? isLight
+                        ? "rgba(217,119,6,0.14)"
+                        : "rgba(242,166,90,0.14)"
+                      : isLight
+                      ? "rgba(255,255,255,0.9)"
+                      : "rgba(15,36,64,0.8)",
+                  color: idx === activeIndex ? amberColor : isLight ? "#0F172A" : "#EAF0F6",
                 }}
               >
                 <img src={s.src} alt={s.label} className="h-7 w-12 object-cover rounded-[2px]" />

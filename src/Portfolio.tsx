@@ -23,15 +23,18 @@ import {
   Copy,
   Check,
   Briefcase,
+  Sun,
+  Moon,
 } from "lucide-react";
 
-import type { SceneMode } from "./components/BlueprintScene3D";
+import type { SceneMode, ThemeMode } from "./components/BlueprintScene3D";
 import TiltCard3D from "./components/TiltCard3D";
 import MovingProjectGallery, { ProjectSlide } from "./components/MovingProjectGallery";
 import StartupLoader from "./components/StartupLoader";
 import CustomCursor from "./components/CustomCursor";
 import PageHolderAnime, { PageHolderMobileBadge } from "./components/PageHolderAnime";
 import { loadPortfolioTelemetry, togglePortfolioLike } from "./services/telemetryService";
+import { playThemeSwitchSound } from "./services/soundService";
 
 const BlueprintScene3D = lazy(() => import("./components/BlueprintScene3D"));
 
@@ -51,18 +54,50 @@ import nexstoreKds from "./assets/projects/nexstore-kds.jpg";
 import nexstoreB2b from "./assets/projects/nexstore-b2b.jpg";
 
 /* ------------------------------------------------------------------ */
-/*  PALETTE — Blueprint / Spatial 3D Technical-Drawing Theme           */
+/*  PALETTE — Blueprint / Spatial 3D Technical-Drawing Themes          */
 /* ------------------------------------------------------------------ */
-const palette = {
-  ink: "#0A1A2E",
-  panel: "rgba(15, 36, 64, 0.78)",
-  panelSolid: "#0F2440",
-  line: "#3D6E8F",
-  lineBright: "#5EC8DE",
-  text: "#EAF0F6",
-  muted: "#8CA0B8",
-  amber: "#F2A65A",
+const themes = {
+  dark: {
+    ink: "#0A1A2E",
+    panel: "rgba(15, 36, 64, 0.78)",
+    panelSolid: "#0F2440",
+    surface: "rgba(7, 19, 35, 0.74)",
+    surfacePill: "rgba(10, 26, 46, 0.78)",
+    headerBg: "rgba(7, 20, 38, 0.84)",
+    headerBorder: "rgba(94, 200, 222, 0.28)",
+    drawerBg: "rgba(7, 20, 38, 0.96)",
+    line: "#3D6E8F",
+    lineBright: "#5EC8DE",
+    text: "#EAF0F6",
+    muted: "#8CA0B8",
+    amber: "#F2A65A",
+    ctaText: "#0A1A2E",
+    zebra: "rgba(255,255,255,0.02)",
+    photoOverlayBg: "rgba(10, 26, 46, 0.82)",
+    emerald: "#34D399",
+  },
+  light: {
+    ink: "#F3F7FC",
+    panel: "rgba(255, 255, 255, 0.86)",
+    panelSolid: "#FFFFFF",
+    surface: "rgba(241, 245, 249, 0.9)",
+    surfacePill: "rgba(255, 255, 255, 0.92)",
+    headerBg: "rgba(255, 255, 255, 0.88)",
+    headerBorder: "rgba(2, 132, 199, 0.24)",
+    drawerBg: "rgba(255, 255, 255, 0.97)",
+    line: "#94A3B8",
+    lineBright: "#0284C7",
+    text: "#0F172A",
+    muted: "#475569",
+    amber: "#D97706",
+    ctaText: "#FFFFFF",
+    zebra: "rgba(15, 23, 42, 0.025)",
+    photoOverlayBg: "rgba(255, 255, 255, 0.92)",
+    emerald: "#059669",
+  },
 };
+
+type ThemePalette = (typeof themes)["dark"];
 
 const mono = "'JetBrains Mono', ui-monospace, monospace";
 const display = "'Space Grotesk', sans-serif";
@@ -351,7 +386,13 @@ function Reveal({
   );
 }
 
-function CornerMark({ style = {} }: { style?: React.CSSProperties }) {
+function CornerMark({
+  style = {},
+  color = "#5EC8DE",
+}: {
+  style?: React.CSSProperties;
+  color?: string;
+}) {
   return (
     <svg
       width="14"
@@ -361,8 +402,8 @@ function CornerMark({ style = {} }: { style?: React.CSSProperties }) {
       aria-hidden="true"
       style={{ position: "absolute", pointerEvents: "none", ...style }}
     >
-      <line x1="7" y1="0" x2="7" y2="14" stroke={palette.lineBright} strokeWidth="1" opacity="0.65" />
-      <line x1="0" y1="7" x2="14" y2="7" stroke={palette.lineBright} strokeWidth="1" opacity="0.65" />
+      <line x1="7" y1="0" x2="7" y2="14" stroke={color} strokeWidth="1" opacity="0.65" />
+      <line x1="0" y1="7" x2="14" y2="7" stroke={color} strokeWidth="1" opacity="0.65" />
     </svg>
   );
 }
@@ -372,11 +413,13 @@ function SheetHeader({
   label,
   title,
   subtitle,
+  palette,
 }: {
   num: string;
   label: string;
   title: string;
   subtitle?: string;
+  palette: ThemePalette;
 }) {
   return (
     <div className="mb-8 md:mb-12">
@@ -417,6 +460,16 @@ function SheetHeader({
 /*  MAIN COMPONENT                                                     */
 /* ------------------------------------------------------------------ */
 export default function Portfolio() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      return localStorage.getItem("ak_portfolio_theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+  const palette = themes[theme];
+  const isLight = theme === "light";
+
   const [loaderDone, setLoaderDone] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSheet, setActiveSheet] = useState("about");
@@ -430,6 +483,22 @@ export default function Portfolio() {
   const [hasLiked, setHasLiked] = useState<boolean>(false);
   const [likePulse, setLikePulse] = useState(false);
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
+
+  const handleToggleTheme = () => {
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem("ak_portfolio_theme", next);
+    } catch {
+      // ignore storage errors
+    }
+    playThemeSwitchSound(next);
+  };
+
+  useEffect(() => {
+    document.body.style.backgroundColor = palette.ink;
+    document.body.style.color = palette.text;
+  }, [palette.ink, palette.text]);
 
   const handleCopy = async (field: "email" | "phone", value: string) => {
     try {
@@ -505,17 +574,20 @@ export default function Portfolio() {
 
   return (
     <div
-      className="grid-paper relative min-h-screen w-full overflow-x-hidden"
-      style={{ backgroundColor: palette.ink, fontFamily: body }}
+      className={`${
+        isLight ? "grid-paper-light" : "grid-paper"
+      } relative min-h-screen w-full overflow-x-hidden transition-colors duration-300`}
+      style={{ backgroundColor: palette.ink, color: palette.text, fontFamily: body }}
     >
       {/* ---------------------------------------------------------- STARTUP LOADER & CUSTOM CURSOR */}
       {!loaderDone && (
         <StartupLoader
           avatarSrc={akashPhoto}
+          theme={theme}
           onComplete={() => setLoaderDone(true)}
         />
       )}
-      <CustomCursor />
+      <CustomCursor theme={theme} />
 
       {/* ---------------------------------------------------------- 3D WEBGL SCENE */}
       <Suspense fallback={null}>
@@ -523,6 +595,7 @@ export default function Portfolio() {
           mode={sceneMode}
           resetSignal={resetSignal}
           scrollProgress={scrollProgress}
+          theme={theme}
         />
       </Suspense>
 
@@ -531,13 +604,14 @@ export default function Portfolio() {
         <div
           className="pointer-events-auto max-w-6xl mx-auto rounded-2xl border backdrop-blur-2xl overflow-hidden transition-all duration-300"
           style={{
-            backgroundColor: "rgba(7, 20, 38, 0.82)",
-            borderColor: "rgba(94, 200, 222, 0.28)",
-            boxShadow:
-              "0 16px 45px -12px rgba(0, 0, 0, 0.78), 0 0 28px -10px rgba(94, 200, 222, 0.25)",
+            backgroundColor: palette.headerBg,
+            borderColor: palette.headerBorder,
+            boxShadow: isLight
+              ? "0 16px 40px -12px rgba(15, 23, 42, 0.14), 0 0 24px -10px rgba(2, 132, 199, 0.18)"
+              : "0 16px 45px -12px rgba(0, 0, 0, 0.78), 0 0 28px -10px rgba(94, 200, 222, 0.25)",
           }}
         >
-          <div className="px-3.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <div className="px-3.5 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
             {/* Brand Identity with Live Avatar */}
             <button
               type="button"
@@ -548,9 +622,15 @@ export default function Portfolio() {
                 <img
                   src={akashPhoto}
                   alt="Akash Kushwaha"
-                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover object-top ring-2 ring-[#5EC8DE]/60 group-hover:ring-[#F2A65A] transition-all"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover object-top ring-2 transition-all"
+                  style={{
+                    boxShadow: `0 0 0 2px ${palette.lineBright}88`,
+                  }}
                 />
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#071426] animate-pulse" />
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 animate-pulse"
+                  style={{ outlineColor: palette.ink }}
+                />
               </div>
               <div className="text-left leading-tight">
                 <span
@@ -573,8 +653,8 @@ export default function Portfolio() {
               aria-label="Primary navigation"
               className="hidden lg:flex items-center gap-1 rounded-full p-1 border"
               style={{
-                backgroundColor: "rgba(10, 26, 46, 0.75)",
-                borderColor: "rgba(61, 110, 143, 0.35)",
+                backgroundColor: palette.surfacePill,
+                borderColor: `${palette.line}45`,
               }}
             >
               {sheets.map((s) => {
@@ -589,12 +669,14 @@ export default function Portfolio() {
                       fontFamily: body,
                       color: isActive ? palette.text : palette.muted,
                       background: isActive
-                        ? "linear-gradient(90deg, rgba(94,200,222,0.22), rgba(242,166,90,0.22))"
+                        ? isLight
+                          ? "linear-gradient(90deg, rgba(2,132,199,0.16), rgba(217,119,6,0.16))"
+                          : "linear-gradient(90deg, rgba(94,200,222,0.22), rgba(242,166,90,0.22))"
                         : "transparent",
-                      borderColor: isActive ? "rgba(94,200,222,0.45)" : "transparent",
-                      boxShadow: isActive ? "0 0 14px rgba(94,200,222,0.18)" : "none",
+                      borderColor: isActive ? `${palette.lineBright}65` : "transparent",
+                      boxShadow: isActive ? `0 0 14px ${palette.lineBright}2e` : "none",
                     }}
-                    className="text-xs font-medium px-3 py-1.5 rounded-full border transition-all duration-200 hover:text-white whitespace-nowrap shrink-0"
+                    className="text-xs font-medium px-2.5 xl:px-3 py-1.5 rounded-full border transition-all duration-200 whitespace-nowrap shrink-0"
                   >
                     {cleanLabel}
                   </button>
@@ -603,21 +685,39 @@ export default function Portfolio() {
             </nav>
 
             {/* Right Action Cluster (Desktop) */}
-            <div className="hidden lg:flex items-center gap-2 shrink-0">
-              <div
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] whitespace-nowrap shrink-0"
+            <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
+              {/* Theme Switcher with Sound */}
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
+                title={isLight ? "Switch to Dark Theme (Sound)" : "Switch to Light Theme (Sound)"}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] transition-all hover:scale-105 whitespace-nowrap shrink-0"
                 style={{
-                  borderColor: "rgba(61, 110, 143, 0.45)",
-                  backgroundColor: "rgba(10, 26, 46, 0.78)",
+                  borderColor: `${palette.line}65`,
+                  backgroundColor: palette.surfacePill,
+                  color: palette.amber,
+                  fontFamily: mono,
+                }}
+              >
+                {isLight ? <Moon size={13} /> : <Sun size={13} />}
+                <span className="hidden xl:inline">{isLight ? "DARK" : "LIGHT"}</span>
+              </button>
+
+              <div
+                className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full border text-[11px] whitespace-nowrap shrink-0"
+                style={{
+                  borderColor: `${palette.line}55`,
+                  backgroundColor: palette.surfacePill,
                   fontFamily: mono,
                 }}
                 title="Portfolio Views & Likes"
               >
-                <span className="inline-flex items-center gap-1 text-[#8CA0B8]">
+                <span className="inline-flex items-center gap-1" style={{ color: palette.muted }}>
                   <Eye size={12} color={palette.lineBright} />
-                  <span className="text-[#EAF0F6]">{viewsCount}</span>
+                  <span style={{ color: palette.text }}>{viewsCount}</span>
                 </span>
-                <span className="h-3 w-px bg-[#3D6E8F]/45" />
+                <span className="h-3 w-px" style={{ backgroundColor: `${palette.line}55` }} />
                 <button
                   type="button"
                   onClick={handleToggleLike}
@@ -626,9 +726,9 @@ export default function Portfolio() {
                   className={`inline-flex items-center gap-1 transition-transform ${
                     likePulse ? "scale-125" : "hover:scale-105"
                   }`}
-                  style={{ color: hasLiked ? "#F43F5E" : palette.amber }}
+                  style={{ color: hasLiked ? "#E11D48" : palette.amber }}
                 >
-                  <Heart size={12} fill={hasLiked ? "#F43F5E" : "none"} />
+                  <Heart size={12} fill={hasLiked ? "#E11D48" : "none"} />
                   <span>{likesCount}</span>
                 </button>
               </div>
@@ -637,11 +737,11 @@ export default function Portfolio() {
                 href={akashCv}
                 download="Akash_Kushwaha_CV.pdf"
                 style={{
-                  borderColor: "rgba(94, 200, 222, 0.5)",
+                  borderColor: `${palette.lineBright}75`,
                   color: palette.lineBright,
                   fontFamily: mono,
                 }}
-                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 border rounded-full hover:bg-[#5EC8DE]/12 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 border rounded-full transition-colors whitespace-nowrap shrink-0"
               >
                 <Download size={13} /> CV
               </a>
@@ -650,9 +750,9 @@ export default function Portfolio() {
                 href="mailto:908akashkushwaha@gmail.com"
                 style={{
                   backgroundColor: palette.amber,
-                  color: palette.ink,
+                  color: palette.ctaText,
                   fontFamily: mono,
-                  boxShadow: "0 0 18px rgba(242, 166, 90, 0.35)",
+                  boxShadow: `0 0 18px ${palette.amber}44`,
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold px-3.5 py-1.5 rounded-full hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
               >
@@ -661,7 +761,20 @@ export default function Portfolio() {
             </div>
 
             {/* Right Action Cluster (Mobile & Tablet) */}
-            <div className="lg:hidden flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
+                className="p-2 rounded-full border transition-transform active:scale-95"
+                style={{
+                  borderColor: `${palette.line}65`,
+                  backgroundColor: palette.surfacePill,
+                  color: palette.amber,
+                }}
+              >
+                {isLight ? <Moon size={15} /> : <Sun size={15} />}
+              </button>
               <button
                 type="button"
                 onClick={handleToggleLike}
@@ -670,11 +783,11 @@ export default function Portfolio() {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-mono whitespace-nowrap"
                 style={{
                   borderColor: `${palette.line}60`,
-                  backgroundColor: "rgba(10, 26, 46, 0.8)",
-                  color: hasLiked ? "#F43F5E" : palette.amber,
+                  backgroundColor: palette.surfacePill,
+                  color: hasLiked ? "#E11D48" : palette.amber,
                 }}
               >
-                <Heart size={12} fill={hasLiked ? "#F43F5E" : "none"} />
+                <Heart size={12} fill={hasLiked ? "#E11D48" : "none"} />
                 <span>{likesCount}</span>
               </button>
               <a
@@ -682,7 +795,7 @@ export default function Portfolio() {
                 download="Akash_Kushwaha_CV.pdf"
                 aria-label="Download CV"
                 style={{
-                  borderColor: "rgba(94, 200, 222, 0.5)",
+                  borderColor: `${palette.lineBright}70`,
                   color: palette.lineBright,
                   fontFamily: mono,
                 }}
@@ -692,7 +805,11 @@ export default function Portfolio() {
               </a>
               <button
                 type="button"
-                className="p-2 rounded-full border border-[#3D6E8F]/45 bg-[#0A1A2E]/70"
+                className="p-2 rounded-full border"
+                style={{
+                  borderColor: `${palette.line}55`,
+                  backgroundColor: palette.surfacePill,
+                }}
                 onClick={() => setMobileOpen((v) => !v)}
                 aria-label="Toggle menu"
               >
@@ -706,7 +823,7 @@ export default function Portfolio() {
           </div>
 
           {/* Sleek Scroll Progress Laser Line */}
-          <div className="h-[2px] w-full bg-[#3D6E8F]/20">
+          <div className="h-[2px] w-full" style={{ backgroundColor: `${palette.line}28` }}>
             <div
               className="h-full transition-[width] duration-75"
               style={{
@@ -719,8 +836,11 @@ export default function Portfolio() {
           {/* Mobile Glass Drawer */}
           {mobileOpen && (
             <div
-              className="lg:hidden px-4 py-4 bg-[#071426]/95 backdrop-blur-2xl"
-              style={{ borderTop: `1px solid ${palette.line}33` }}
+              className="lg:hidden px-4 py-4 backdrop-blur-2xl"
+              style={{
+                backgroundColor: palette.drawerBg,
+                borderTop: `1px solid ${palette.line}33`,
+              }}
             >
               <div className="grid grid-cols-2 gap-2">
                 {sheets.map((s) => {
@@ -734,10 +854,12 @@ export default function Portfolio() {
                       style={{
                         fontFamily: mono,
                         color: isActive ? palette.text : palette.muted,
-                        borderColor: isActive ? "rgba(94,200,222,0.5)" : "rgba(61,110,143,0.3)",
+                        borderColor: isActive ? `${palette.lineBright}65` : `${palette.line}40`,
                         background: isActive
-                          ? "linear-gradient(90deg, rgba(94,200,222,0.16), rgba(242,166,90,0.16))"
-                          : "rgba(10,26,46,0.6)",
+                          ? isLight
+                            ? "linear-gradient(90deg, rgba(2,132,199,0.14), rgba(217,119,6,0.14))"
+                            : "linear-gradient(90deg, rgba(94,200,222,0.16), rgba(242,166,90,0.16))"
+                          : palette.surface,
                       }}
                       className="text-left text-xs px-3 py-2.5 rounded-lg border transition-colors"
                     >
@@ -746,15 +868,21 @@ export default function Portfolio() {
                   );
                 })}
               </div>
-              <div className="mt-3 pt-3 border-t border-[#3D6E8F]/25 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#8CA0B8]">
+              <div
+                className="mt-3 pt-3 border-t flex items-center justify-between gap-2"
+                style={{ borderColor: `${palette.line}33` }}
+              >
+                <span
+                  className="inline-flex items-center gap-1.5 text-[11px] font-mono"
+                  style={{ color: palette.muted }}
+                >
                   <Eye size={13} color={palette.lineBright} />
                   {viewsCount} views
                 </span>
                 <a
                   href="mailto:908akashkushwaha@gmail.com"
                   onClick={() => setMobileOpen(false)}
-                  style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                  style={{ backgroundColor: palette.amber, color: palette.ctaText, fontFamily: mono }}
                   className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded-full"
                 >
                   Hire Me <ArrowUpRight size={13} />
@@ -767,15 +895,19 @@ export default function Portfolio() {
 
       {/* Interactive 3D HUD Notice when Orbit/Pan is active */}
       {isInteractive3D && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border backdrop-blur-md flex items-center gap-2 shadow-lg pointer-events-none"
+        <div
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full border backdrop-blur-md flex items-center gap-2 shadow-lg pointer-events-none"
           style={{
-            backgroundColor: "rgba(10, 26, 46, 0.88)",
+            backgroundColor: palette.headerBg,
             borderColor: `${palette.amber}80`,
             fontFamily: mono,
           }}
         >
-          <span className="h-2 w-2 rounded-full bg-[#F2A65A] animate-pulse" />
-          <span className="text-[11px] text-[#EAF0F6]">
+          <span
+            className="h-2 w-2 rounded-full animate-pulse"
+            style={{ backgroundColor: palette.amber }}
+          />
+          <span className="text-[11px]" style={{ color: palette.text }}>
             {sceneMode === "pan"
               ? "3D PAN ACTIVE — DRAG TO PAN SCENE · SCROLL TO ZOOM"
               : "3D ORBIT ACTIVE — DRAG TO ROTATE · SHIFT+DRAG TO PAN"}
@@ -787,7 +919,7 @@ export default function Portfolio() {
       <div
         className="fixed bottom-4 right-4 z-40 flex items-center gap-1 p-1.5 rounded-md border backdrop-blur-xl shadow-2xl"
         style={{
-          backgroundColor: "rgba(10, 26, 46, 0.88)",
+          backgroundColor: palette.headerBg,
           borderColor: `${palette.lineBright}50`,
           fontFamily: mono,
         }}
@@ -798,7 +930,7 @@ export default function Portfolio() {
           title="Scroll mode (automatic 3D parallax)"
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] transition-colors"
           style={{
-            backgroundColor: sceneMode === "ambient" ? "rgba(94,200,222,0.18)" : "transparent",
+            backgroundColor: sceneMode === "ambient" ? `${palette.lineBright}26` : "transparent",
             color: sceneMode === "ambient" ? palette.lineBright : palette.muted,
           }}
         >
@@ -811,7 +943,7 @@ export default function Portfolio() {
           title="Orbit 3D scene"
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] transition-colors"
           style={{
-            backgroundColor: sceneMode === "orbit" ? "rgba(242,166,90,0.2)" : "transparent",
+            backgroundColor: sceneMode === "orbit" ? `${palette.amber}28` : "transparent",
             color: sceneMode === "orbit" ? palette.amber : palette.muted,
           }}
         >
@@ -824,7 +956,7 @@ export default function Portfolio() {
           title="Pan 3D scene"
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] transition-colors"
           style={{
-            backgroundColor: sceneMode === "pan" ? "rgba(242,166,90,0.2)" : "transparent",
+            backgroundColor: sceneMode === "pan" ? `${palette.amber}28` : "transparent",
             color: sceneMode === "pan" ? palette.amber : palette.muted,
           }}
         >
@@ -836,7 +968,8 @@ export default function Portfolio() {
           onClick={() => setResetSignal((n) => n + 1)}
           aria-label="Reset 3D camera"
           title="Reset 3D camera"
-          className="p-1.5 rounded text-[#8CA0B8] hover:text-white transition-colors"
+          className="p-1.5 rounded transition-colors"
+          style={{ color: palette.muted }}
         >
           <RotateCcw size={13} />
         </button>
@@ -857,10 +990,10 @@ export default function Portfolio() {
                 backgroundColor: palette.panel,
               }}
             >
-              <CornerMark style={{ top: -7, left: -7 }} />
-              <CornerMark style={{ top: -7, right: -7 }} />
-              <CornerMark style={{ bottom: -7, left: -7 }} />
-              <CornerMark style={{ bottom: -7, right: -7 }} />
+              <CornerMark style={{ top: -7, left: -7 }} color={palette.lineBright} />
+              <CornerMark style={{ top: -7, right: -7 }} color={palette.lineBright} />
+              <CornerMark style={{ bottom: -7, left: -7 }} color={palette.lineBright} />
+              <CornerMark style={{ bottom: -7, right: -7 }} color={palette.lineBright} />
 
               <div className="p-5 sm:p-8 md:p-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {/* Left Column: Intro & CTAs */}
@@ -868,7 +1001,7 @@ export default function Portfolio() {
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border mb-5"
                     style={{
                       borderColor: `${palette.lineBright}45`,
-                      backgroundColor: "rgba(94,200,222,0.08)",
+                      backgroundColor: `${palette.lineBright}14`,
                     }}
                   >
                     <Sparkles size={13} color={palette.amber} />
@@ -901,7 +1034,7 @@ export default function Portfolio() {
                   <div className="mt-7 flex flex-wrap gap-3">
                     <a
                       href="mailto:908akashkushwaha@gmail.com"
-                      style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                      style={{ backgroundColor: palette.amber, color: palette.ctaText, fontFamily: mono }}
                       className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-5 py-3 rounded-sm hover:opacity-90 transition-opacity"
                     >
                       <Mail size={16} /> EMAIL ME
@@ -939,7 +1072,7 @@ export default function Portfolio() {
                       className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border text-xs"
                       style={{
                         borderColor: `${palette.line}50`,
-                        backgroundColor: "rgba(7, 19, 35, 0.72)",
+                        backgroundColor: palette.surface,
                         fontFamily: mono,
                       }}
                     >
@@ -956,13 +1089,13 @@ export default function Portfolio() {
                       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border text-xs transition-all ${likePulse ? "scale-105" : "hover:scale-[1.02]"
                         }`}
                       style={{
-                        borderColor: hasLiked ? "rgba(244, 63, 94, 0.7)" : `${palette.amber}65`,
-                        backgroundColor: hasLiked ? "rgba(244, 63, 94, 0.14)" : "rgba(242, 166, 90, 0.1)",
-                        color: hasLiked ? "#FDA4AF" : palette.amber,
+                        borderColor: hasLiked ? "rgba(225, 29, 72, 0.7)" : `${palette.amber}65`,
+                        backgroundColor: hasLiked ? "rgba(225, 29, 72, 0.12)" : `${palette.amber}18`,
+                        color: hasLiked ? (isLight ? "#BE123C" : "#FDA4AF") : palette.amber,
                         fontFamily: mono,
                       }}
                     >
-                      <Heart size={14} fill={hasLiked ? "#F43F5E" : "none"} color={hasLiked ? "#F43F5E" : palette.amber} />
+                      <Heart size={14} fill={hasLiked ? "#E11D48" : "none"} color={hasLiked ? "#E11D48" : palette.amber} />
                       <span>{hasLiked ? "LIKED" : "LIKE PORTFOLIO"}</span>
                       <span className="font-semibold">({likesCount.toLocaleString()})</span>
                     </button>
@@ -971,23 +1104,32 @@ export default function Portfolio() {
 
                 {/* Right Column: Akash's Real Portrait in 3D Holographic Frame */}
                 <div className="lg:col-span-5 order-1 lg:order-2 flex justify-center">
-                  <TiltCard3D maxTilt={11} className="w-full max-w-[300px] sm:max-w-[340px]">
+                  <TiltCard3D
+                    maxTilt={11}
+                    glowColor={isLight ? "rgba(2, 132, 199, 0.16)" : "rgba(94, 200, 222, 0.16)"}
+                    className="w-full max-w-[300px] sm:max-w-[340px]"
+                  >
                     <div
                       className="animate-float-3d relative p-3 rounded-sm border shadow-2xl"
                       style={{
                         borderColor: `${palette.lineBright}65`,
-                        backgroundColor: "rgba(10, 26, 46, 0.85)",
-                        boxShadow: "0 24px 60px -15px rgba(94, 200, 222, 0.22)",
+                        backgroundColor: palette.panel,
+                        boxShadow: isLight
+                          ? "0 24px 60px -15px rgba(2, 132, 199, 0.18)"
+                          : "0 24px 60px -15px rgba(94, 200, 222, 0.22)",
                       }}
                     >
                       {/* CAD Corner Brackets */}
-                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 border-t-2 border-l-2 border-[#F2A65A]" />
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 border-t-2 border-r-2 border-[#F2A65A]" />
-                      <span className="absolute -bottom-1.5 -left-1.5 w-4 h-4 border-b-2 border-l-2 border-[#F2A65A]" />
-                      <span className="absolute -bottom-1.5 -right-1.5 w-4 h-4 border-b-2 border-r-2 border-[#F2A65A]" />
+                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 border-t-2 border-l-2" style={{ borderColor: palette.amber }} />
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 border-t-2 border-r-2" style={{ borderColor: palette.amber }} />
+                      <span className="absolute -bottom-1.5 -left-1.5 w-4 h-4 border-b-2 border-l-2" style={{ borderColor: palette.amber }} />
+                      <span className="absolute -bottom-1.5 -right-1.5 w-4 h-4 border-b-2 border-r-2" style={{ borderColor: palette.amber }} />
 
                       {/* Portrait Viewport (Real Photo Only) */}
-                      <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-[2px] border border-[#3D6E8F]/45 bg-[#071323]">
+                      <div
+                        className="relative aspect-[4/4.3] w-full overflow-hidden rounded-[2px] border"
+                        style={{ borderColor: `${palette.line}55`, backgroundColor: palette.panelSolid }}
+                      >
                         <img
                           src={akashPhoto}
                           alt="Akash Kushwaha — Full-Stack Software Engineer"
@@ -998,8 +1140,9 @@ export default function Portfolio() {
                           aria-hidden="true"
                           className="animate-scanline pointer-events-none absolute inset-x-0 h-10"
                           style={{
-                            background:
-                              "linear-gradient(180deg, transparent, rgba(94, 200, 222, 0.26), transparent)",
+                            background: isLight
+                              ? "linear-gradient(180deg, transparent, rgba(2, 132, 199, 0.22), transparent)"
+                              : "linear-gradient(180deg, transparent, rgba(94, 200, 222, 0.26), transparent)",
                           }}
                         />
 
@@ -1008,7 +1151,9 @@ export default function Portfolio() {
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
                           style={{
-                            background: "linear-gradient(180deg, transparent, rgba(10,26,46,0.9))",
+                            background: isLight
+                              ? "linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.55))"
+                              : "linear-gradient(180deg, transparent, rgba(10,26,46,0.9))",
                           }}
                         />
                         {/* Floating 3D Status Overlay */}
@@ -1016,8 +1161,8 @@ export default function Portfolio() {
                           <span
                             className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm text-[10px] font-mono backdrop-blur-md border"
                             style={{
-                              backgroundColor: "rgba(10, 26, 46, 0.8)",
-                              borderColor: `${palette.lineBright}50`,
+                              backgroundColor: palette.photoOverlayBg,
+                              borderColor: `${palette.lineBright}55`,
                               color: palette.lineBright,
                             }}
                           >
@@ -1027,7 +1172,7 @@ export default function Portfolio() {
                           <span
                             className="text-[10px] font-mono px-2 py-1 rounded-sm border backdrop-blur-md"
                             style={{
-                              backgroundColor: "rgba(10, 26, 46, 0.8)",
+                              backgroundColor: palette.photoOverlayBg,
                               borderColor: `${palette.amber}55`,
                               color: palette.amber,
                             }}
@@ -1038,7 +1183,10 @@ export default function Portfolio() {
                       </div>
 
                       {/* Frame Footer Readout */}
-                      <div className="mt-2.5 flex items-center justify-between text-[10px] font-mono text-[#8CA0B8]">
+                      <div
+                        className="mt-2.5 flex items-center justify-between text-[10px] font-mono"
+                        style={{ color: palette.muted }}
+                      >
                         <span>FIG 01 // A. KUSHWAHA</span>
                         <span style={{ color: palette.lineBright }}>REV 2026</span>
                       </div>
@@ -1085,7 +1233,7 @@ export default function Portfolio() {
         {/* ---------------------------------------------------------- ABOUT */}
         <section id="about" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
           <Reveal>
-            <SheetHeader num="01" label="ABOUT" title="Engineering mindset" />
+            <SheetHeader num="01" label="ABOUT" title="Engineering mindset" palette={palette} />
           </Reveal>
           <Reveal delay={80}>
             <PageHolderMobileBadge
@@ -1093,6 +1241,7 @@ export default function Portfolio() {
               side="left"
               tag="01 · ABOUT"
               caption="First-principles engineering & zero bottlenecks."
+              theme={theme}
             />
             <div className="relative grid md:grid-cols-3 gap-6 md:gap-10">
               <PageHolderAnime
@@ -1100,6 +1249,7 @@ export default function Portfolio() {
                 side="left"
                 tag="01 · ABOUT"
                 caption="First-principles engineering & zero bottlenecks."
+                theme={theme}
               />
               <div
                 className="md:col-span-2 space-y-5 p-6 sm:p-8 backdrop-blur-md"
@@ -1177,6 +1327,7 @@ export default function Portfolio() {
               label="EXPERIENCE"
               title="Professional experience"
               subtitle="Software Engineer since April 2025 — shipping payment gateways, real-time ordering, and production APIs across modern and legacy .NET."
+              palette={palette}
             />
           </Reveal>
           <Reveal delay={80}>
@@ -1185,6 +1336,7 @@ export default function Portfolio() {
               side="right"
               tag="02 · WORK"
               caption="Powering 100+ outlets & real-time QR ordering!"
+              theme={theme}
             />
             <div className="relative">
               <PageHolderAnime
@@ -1192,6 +1344,7 @@ export default function Portfolio() {
                 side="right"
                 tag="02 · WORK"
                 caption="Powering 100+ outlets & real-time QR ordering!"
+                theme={theme}
               />
               <TiltCard3D maxTilt={4}>
                 <div
@@ -1255,6 +1408,7 @@ export default function Portfolio() {
               label="PROJECTS"
               title="Selected builds"
               subtitle="Independent projects with moving 3D previews — drag to pan slides or open the full interactive Pan & Zoom inspector."
+              palette={palette}
             />
           </Reveal>
           <PageHolderMobileBadge
@@ -1262,6 +1416,7 @@ export default function Portfolio() {
             side="left"
             tag="03 · BUILDS"
             caption="Drag & PAN any live project preview frame!"
+            theme={theme}
           />
           <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
             <PageHolderAnime
@@ -1269,6 +1424,7 @@ export default function Portfolio() {
               side="left"
               tag="03 · BUILDS"
               caption="Drag & PAN any live project preview frame!"
+              theme={theme}
             />
             {projects.map((p, i) => {
               const isWideFeatured = i === projects.length - 1 && projects.length % 2 === 1;
@@ -1287,10 +1443,10 @@ export default function Portfolio() {
                         backgroundColor: palette.panel,
                       }}
                     >
-                      <CornerMark style={{ top: -6, left: -6 }} />
-                      <CornerMark style={{ top: -6, right: -6 }} />
-                      <CornerMark style={{ bottom: -6, left: -6 }} />
-                      <CornerMark style={{ bottom: -6, right: -6 }} />
+                      <CornerMark style={{ top: -6, left: -6 }} color={palette.lineBright} />
+                      <CornerMark style={{ top: -6, right: -6 }} color={palette.lineBright} />
+                      <CornerMark style={{ bottom: -6, left: -6 }} color={palette.lineBright} />
+                      <CornerMark style={{ bottom: -6, right: -6 }} color={palette.lineBright} />
 
                       <div className={isWideFeatured ? "grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start flex-1" : "flex flex-col flex-1"}>
                         <div className={isWideFeatured ? "lg:col-span-6" : ""}>
@@ -1330,9 +1486,10 @@ export default function Portfolio() {
                                 style={{
                                   color: palette.lineBright,
                                   borderColor: `${palette.lineBright}45`,
+                                  backgroundColor: palette.surface,
                                   fontFamily: mono,
                                 }}
-                                className="text-[11px] px-2 py-0.5 border rounded-sm bg-[#0A1A2E]/60"
+                                className="text-[11px] px-2 py-0.5 border rounded-sm"
                               >
                                 {t}
                               </span>
@@ -1345,12 +1502,13 @@ export default function Portfolio() {
                             slides={p.slides}
                             accentColor={palette.lineBright}
                             amberColor={palette.amber}
+                            theme={theme}
                           />
 
                           {/* Architecture Pipeline Flow */}
                           <div
-                            className="mb-4 lg:mb-0 p-2.5 rounded-sm border bg-[#071323]/75"
-                            style={{ borderColor: `${palette.line}40` }}
+                            className="mb-4 lg:mb-0 p-2.5 rounded-sm border"
+                            style={{ borderColor: `${palette.line}45`, backgroundColor: palette.surface }}
                           >
                             <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono tracking-wider" style={{ color: palette.amber }}>
                               <GitBranch size={11} />
@@ -1362,8 +1520,8 @@ export default function Portfolio() {
                                   <span
                                     className="text-[10px] font-mono px-2 py-0.5 rounded-sm border"
                                     style={{
-                                      borderColor: `${palette.lineBright}38`,
-                                      backgroundColor: "rgba(15, 36, 64, 0.85)",
+                                      borderColor: `${palette.lineBright}42`,
+                                      backgroundColor: palette.panelSolid,
                                       color: palette.text,
                                     }}
                                   >
@@ -1400,7 +1558,7 @@ export default function Portfolio() {
                           </div>
 
                           <div className="mt-5 pt-4 border-t flex flex-wrap items-center justify-between gap-2" style={{ borderColor: `${palette.line}33` }}>
-                            <span className="text-[11px] font-mono text-[#8CA0B8]">
+                            <span className="text-[11px] font-mono" style={{ color: palette.muted }}>
                               {p.slides.length} LIVE FRAMES · DRAG OR CLICK PAN IT
                             </span>
                             <div className="flex items-center gap-4">
@@ -1446,6 +1604,7 @@ export default function Portfolio() {
               label="SKILLS"
               title="Skills & Tech Stack"
               subtitle="Every component that goes into what Akash ships — inspect as a 3D spatial deck or switch to the engineering BOM table."
+              palette={palette}
             />
           </Reveal>
           <Reveal delay={80}>
@@ -1454,6 +1613,7 @@ export default function Portfolio() {
               side="right"
               tag="04 · STACK"
               caption=".NET 8/10 · React 19 · Redis MQ · SignalR"
+              theme={theme}
             />
             <div className="relative">
               <PageHolderAnime
@@ -1461,6 +1621,7 @@ export default function Portfolio() {
                 side="right"
                 tag="04 · STACK"
                 caption=".NET 8/10 · React 19 · Redis MQ · SignalR"
+                theme={theme}
               />
               {/* Category Filter Bar + View Switcher */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -1475,10 +1636,10 @@ export default function Portfolio() {
                         style={{
                           fontFamily: mono,
                           borderColor: active ? palette.amber : `${palette.line}50`,
-                          backgroundColor: active ? "rgba(242,166,90,0.16)" : palette.panel,
+                          backgroundColor: active ? `${palette.amber}22` : palette.panel,
                           color: active ? palette.amber : palette.muted,
                         }}
-                        className="text-xs px-3 py-1.5 border rounded-sm transition-colors hover:text-white"
+                        className="text-xs px-3 py-1.5 border rounded-sm transition-colors"
                       >
                         {cat.toUpperCase()}
                       </button>
@@ -1499,7 +1660,7 @@ export default function Portfolio() {
                     onClick={() => setSkillView("deck")}
                     className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
                     style={{
-                      backgroundColor: skillView === "deck" ? "rgba(94,200,222,0.18)" : "transparent",
+                      backgroundColor: skillView === "deck" ? `${palette.lineBright}24` : "transparent",
                       color: skillView === "deck" ? palette.lineBright : palette.muted,
                     }}
                   >
@@ -1510,7 +1671,7 @@ export default function Portfolio() {
                     onClick={() => setSkillView("table")}
                     className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-sm transition-colors"
                     style={{
-                      backgroundColor: skillView === "table" ? "rgba(94,200,222,0.18)" : "transparent",
+                      backgroundColor: skillView === "table" ? `${palette.lineBright}24` : "transparent",
                       color: skillView === "table" ? palette.lineBright : palette.muted,
                     }}
                   >
@@ -1535,10 +1696,10 @@ export default function Portfolio() {
                               backgroundColor: palette.panel,
                             }}
                           >
-                            <CornerMark style={{ top: -5, left: -5 }} />
-                            <CornerMark style={{ top: -5, right: -5 }} />
-                            <CornerMark style={{ bottom: -5, left: -5 }} />
-                            <CornerMark style={{ bottom: -5, right: -5 }} />
+                            <CornerMark style={{ top: -5, left: -5 }} color={palette.lineBright} />
+                            <CornerMark style={{ top: -5, right: -5 }} color={palette.lineBright} />
+                            <CornerMark style={{ bottom: -5, left: -5 }} color={palette.lineBright} />
+                            <CornerMark style={{ bottom: -5, right: -5 }} color={palette.lineBright} />
 
                             <div className="flex items-center justify-between gap-2 mb-2">
                               <span
@@ -1578,7 +1739,7 @@ export default function Portfolio() {
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border text-xs"
                                   style={{
                                     borderColor: `${palette.line}45`,
-                                    backgroundColor: "rgba(10, 26, 46, 0.72)",
+                                    backgroundColor: palette.surface,
                                   }}
                                 >
                                   <span
@@ -1625,7 +1786,7 @@ export default function Portfolio() {
                         style={{
                           borderBottom:
                             i === filteredSkills.length - 1 ? "none" : `1px solid ${palette.line}22`,
-                          backgroundColor: i % 2 === 1 ? "rgba(255,255,255,0.02)" : "transparent",
+                          backgroundColor: i % 2 === 1 ? palette.zebra : "transparent",
                         }}
                       >
                         <span style={{ color: palette.amber, fontFamily: mono }} className="text-xs">
@@ -1652,7 +1813,7 @@ export default function Portfolio() {
         {/* ---------------------------------------------------------- EDUCATION */}
         <section id="education" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 md:py-20">
           <Reveal>
-            <SheetHeader num="05" label="EDUCATION" title="Foundation" />
+            <SheetHeader num="05" label="EDUCATION" title="Foundation" palette={palette} />
           </Reveal>
           <Reveal delay={80}>
             <PageHolderMobileBadge
@@ -1660,6 +1821,7 @@ export default function Portfolio() {
               side="left"
               tag="05 · EDU"
               caption="B.Tech. @ MMMUT · Built for scale."
+              theme={theme}
             />
             <div className="relative">
               <PageHolderAnime
@@ -1667,6 +1829,7 @@ export default function Portfolio() {
                 side="left"
                 tag="05 · EDU"
                 caption="B.Tech. @ MMMUT · Built for scale."
+                theme={theme}
               />
               <TiltCard3D maxTilt={4}>
                 <div
@@ -1729,17 +1892,19 @@ export default function Portfolio() {
                 side="right"
                 tag="06 · HIRE ME"
                 caption="Ready to relocate anywhere in India!"
+                theme={theme}
               />
               <PageHolderMobileBadge
                 src={akashPresent}
                 side="right"
                 tag="06 · HIRE ME"
                 caption="Ready to relocate anywhere in India!"
+                theme={theme}
               />
-              <CornerMark style={{ top: -7, left: -7 }} />
-              <CornerMark style={{ top: -7, right: -7 }} />
-              <CornerMark style={{ bottom: -7, left: -7 }} />
-              <CornerMark style={{ bottom: -7, right: -7 }} />
+              <CornerMark style={{ top: -7, left: -7 }} color={palette.lineBright} />
+              <CornerMark style={{ top: -7, right: -7 }} color={palette.lineBright} />
+              <CornerMark style={{ bottom: -7, left: -7 }} color={palette.lineBright} />
+              <CornerMark style={{ bottom: -7, right: -7 }} color={palette.lineBright} />
 
               <p
                 style={{ color: palette.amber, fontFamily: mono, letterSpacing: "0.25em" }}
@@ -1766,12 +1931,14 @@ export default function Portfolio() {
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-sm border text-xs font-mono"
                   style={{
                     borderColor: `${palette.line}55`,
-                    backgroundColor: "rgba(7,19,35,0.75)",
+                    backgroundColor: palette.surface,
                   }}
                 >
                   <Eye size={14} color={palette.lineBright} />
-                  <span className="text-[#8CA0B8]">VIEWS:</span>
-                  <span className="text-[#EAF0F6] font-semibold">{viewsCount.toLocaleString()}</span>
+                  <span style={{ color: palette.muted }}>VIEWS:</span>
+                  <span style={{ color: palette.text }} className="font-semibold">
+                    {viewsCount.toLocaleString()}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -1780,12 +1947,12 @@ export default function Portfolio() {
                   className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm border text-xs font-mono transition-all ${likePulse ? "scale-110" : "hover:scale-105"
                     }`}
                   style={{
-                    borderColor: hasLiked ? "rgba(244,63,94,0.75)" : `${palette.amber}80`,
-                    backgroundColor: hasLiked ? "rgba(244,63,94,0.16)" : "rgba(242,166,90,0.12)",
-                    color: hasLiked ? "#FDA4AF" : palette.amber,
+                    borderColor: hasLiked ? "rgba(225,29,72,0.75)" : `${palette.amber}80`,
+                    backgroundColor: hasLiked ? "rgba(225,29,72,0.14)" : `${palette.amber}18`,
+                    color: hasLiked ? (isLight ? "#BE123C" : "#FDA4AF") : palette.amber,
                   }}
                 >
-                  <Heart size={14} fill={hasLiked ? "#F43F5E" : "none"} color={hasLiked ? "#F43F5E" : palette.amber} />
+                  <Heart size={14} fill={hasLiked ? "#E11D48" : "none"} color={hasLiked ? "#E11D48" : palette.amber} />
                   <span>{hasLiked ? "APPRECIATED" : "LIKE MY PORTFOLIO"} · {likesCount.toLocaleString()}</span>
                 </button>
               </div>
@@ -1795,30 +1962,30 @@ export default function Portfolio() {
                 className="mt-6 max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3 text-left p-4 rounded-sm border"
                 style={{
                   borderColor: `${palette.line}45`,
-                  backgroundColor: "rgba(7, 19, 35, 0.72)",
+                  backgroundColor: palette.surface,
                 }}
               >
                 <div>
-                  <p className="text-[10px] font-mono tracking-widest text-[#F2A65A] flex items-center gap-1">
+                  <p className="text-[10px] font-mono tracking-widest flex items-center gap-1" style={{ color: palette.amber }}>
                     <Briefcase size={11} /> TARGET ROLES
                   </p>
-                  <p className="text-xs font-mono text-[#EAF0F6] mt-1">
+                  <p className="text-xs font-mono mt-1" style={{ color: palette.text }}>
                     Full-Stack .NET / React Engineer
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-mono tracking-widest text-[#5EC8DE]">
+                  <p className="text-[10px] font-mono tracking-widest" style={{ color: palette.lineBright }}>
                     ENGAGEMENT
                   </p>
-                  <p className="text-xs font-mono text-[#EAF0F6] mt-1">
+                  <p className="text-xs font-mono mt-1" style={{ color: palette.text }}>
                     Full-Time · Product &amp; Agency Teams
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-mono tracking-widest text-emerald-400">
+                  <p className="text-[10px] font-mono tracking-widest" style={{ color: palette.emerald }}>
                     RELOCATION
                   </p>
-                  <p className="text-xs font-mono text-[#EAF0F6] mt-1">
+                  <p className="text-xs font-mono mt-1" style={{ color: palette.text }}>
                     Anywhere in India (Immediate)
                   </p>
                 </div>
@@ -1827,7 +1994,7 @@ export default function Portfolio() {
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <a
                   href="mailto:908akashkushwaha@gmail.com"
-                  style={{ backgroundColor: palette.amber, color: palette.ink, fontFamily: mono }}
+                  style={{ backgroundColor: palette.amber, color: palette.ctaText, fontFamily: mono }}
                   className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-4 sm:px-5 py-3 rounded-sm hover:opacity-90 transition-opacity break-all"
                 >
                   <Mail size={16} /> 908akashkushwaha@gmail.com
@@ -1836,7 +2003,7 @@ export default function Portfolio() {
                   type="button"
                   onClick={() => handleCopy("email", "908akashkushwaha@gmail.com")}
                   style={{ borderColor: `${palette.amber}65`, color: palette.amber, fontFamily: mono }}
-                  className="inline-flex items-center gap-1.5 text-xs px-3.5 py-3 border rounded-sm hover:bg-[#F2A65A]/10 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs px-3.5 py-3 border rounded-sm hover:opacity-85 transition-opacity"
                 >
                   {copiedField === "email" ? <Check size={15} /> : <Copy size={15} />}
                   {copiedField === "email" ? "COPIED" : "COPY EMAIL"}
@@ -1844,7 +2011,7 @@ export default function Portfolio() {
                 <a
                   href="tel:+917019748875"
                   style={{ borderColor: palette.line, color: palette.text, fontFamily: mono }}
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm hover:border-white transition-colors"
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 sm:px-5 py-3 border rounded-sm transition-colors"
                 >
                   <Phone size={16} /> +91-7019748875
                 </a>
@@ -1852,9 +2019,9 @@ export default function Portfolio() {
                   type="button"
                   onClick={() => handleCopy("phone", "+917019748875")}
                   style={{ borderColor: `${palette.line}70`, color: palette.muted, fontFamily: mono }}
-                  className="inline-flex items-center gap-1.5 text-xs px-3.5 py-3 border rounded-sm hover:text-white hover:border-white transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs px-3.5 py-3 border rounded-sm transition-colors"
                 >
-                  {copiedField === "phone" ? <Check size={15} color="#34D399" /> : <Copy size={15} />}
+                  {copiedField === "phone" ? <Check size={15} color={palette.emerald} /> : <Copy size={15} />}
                   {copiedField === "phone" ? "COPIED" : "COPY NO."}
                 </button>
                 <a

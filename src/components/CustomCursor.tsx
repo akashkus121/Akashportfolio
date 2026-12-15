@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 type CursorIntent = "default" | "pointer" | "grab" | "text";
 
-export default function CustomCursor() {
+export default function CustomCursor({ theme = "dark" }: { theme?: "dark" | "light" }) {
+  const isLight = theme === "light";
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -135,7 +136,14 @@ export default function CustomCursor() {
 
   const ringSize =
     intent === "grab" ? 48 : intent === "pointer" ? 42 : intent === "text" ? 20 : 32;
-  const ringColor = intent === "pointer" || intent === "grab" ? "#F2A65A" : "#5EC8DE";
+  const ringColor =
+    intent === "pointer" || intent === "grab"
+      ? isLight
+        ? "#D97706"
+        : "#F2A65A"
+      : isLight
+      ? "#0284C7"
+      : "#5EC8DE";
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[120]">
@@ -178,7 +186,7 @@ export default function CustomCursor() {
           <span
             className="absolute left-full ml-2.5 px-1.5 py-0.5 rounded-sm font-mono text-[9px] tracking-widest whitespace-nowrap border backdrop-blur-md"
             style={{
-              backgroundColor: "rgba(10, 26, 46, 0.9)",
+              backgroundColor: isLight ? "rgba(255, 255, 255, 0.94)" : "rgba(10, 26, 46, 0.9)",
               borderColor: `${ringColor}80`,
               color: ringColor,
             }}

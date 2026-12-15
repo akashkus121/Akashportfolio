@@ -9,7 +9,7 @@ body,
   overflow-x: hidden;
 }
 
-/* Blueprint background grid */
+/* Blueprint background grids */
 .grid-paper {
   background-color: #0a1a2e;
   background-image:
@@ -18,6 +18,18 @@ body,
     linear-gradient(rgba(94, 200, 222, 0.09) 1px, transparent 1px),
     linear-gradient(90deg, rgba(94, 200, 222, 0.09) 1px, transparent 1px);
   background-size: 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+  transition: background-color 0.4s ease, color 0.3s ease;
+}
+
+.grid-paper-light {
+  background-color: #f3f7fc;
+  background-image:
+    linear-gradient(rgba(2, 132, 199, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(2, 132, 199, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(2, 132, 199, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(2, 132, 199, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+  transition: background-color 0.4s ease, color 0.3s ease;
 }
 
 /* Reveal animation */

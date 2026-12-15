@@ -2,21 +2,26 @@ import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 export type SceneMode = "ambient" | "orbit" | "pan";
+export type ThemeMode = "dark" | "light";
 
 interface BlueprintScene3DProps {
   mode: SceneMode;
   resetSignal: number;
   scrollProgress: number;
+  theme?: ThemeMode;
 }
 
 export default function BlueprintScene3D({
   mode,
   resetSignal,
   scrollProgress,
+  theme = "dark",
 }: BlueprintScene3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const modeRef = useRef<SceneMode>(mode);
   const scrollRef = useRef<number>(scrollProgress);
+  const themeRef = useRef<ThemeMode>(theme);
+  const applyThemeRef = useRef<((t: ThemeMode) => void) | null>(null);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -25,6 +30,11 @@ export default function BlueprintScene3D({
   useEffect(() => {
     scrollRef.current = scrollProgress;
   }, [scrollProgress]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+    applyThemeRef.current?.(theme);
+  }, [theme]);
 
   const cameraStateRef = useRef({
     rotX: 0.28,
@@ -147,11 +157,12 @@ export default function BlueprintScene3D({
       roughness: 0.3,
     });
 
+    const ring3Mat = new THREE.MeshBasicMaterial({ color: 0x3d6e8f, transparent: true, opacity: 0.65 });
     const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.025, 12, 80), ringMatCyan);
     const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.022, 12, 90), ringMatAmber);
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(2.85, 0.018, 12, 100),
-      new THREE.MeshBasicMaterial({ color: 0x3d6e8f, transparent: true, opacity: 0.65 })
+      ring3Mat
     );
 
     ring1.rotation.x = Math.PI / 3;
@@ -186,9 +197,10 @@ export default function BlueprintScene3D({
       new THREE.Vector3(0, 0, 3.6),
     ];
     const axisGeo = new THREE.BufferGeometry().setFromPoints(axisPoints);
+    const axisMat = new THREE.LineBasicMaterial({ color: 0x5ec8de, transparent: true, opacity: 0.22 });
     const axisLines = new THREE.LineSegments(
       axisGeo,
-      new THREE.LineBasicMaterial({ color: 0x5ec8de, transparent: true, opacity: 0.22 })
+      axisMat
     );
     assemblyGroup.add(axisLines);
 
@@ -248,6 +260,47 @@ export default function BlueprintScene3D({
     });
     const particles = new THREE.Points(particleGeo, particleMat);
     worldGroup.add(particles);
+
+    const applyThemeColors = (t: ThemeMode) => {
+      const isLight = t === "light";
+      scene.fog = new THREE.FogExp2(isLight ? 0xf3f7fc : 0x0a1a2e, isLight ? 0.032 : 0.042);
+
+      const cPrimary = isLight ? 0x0284c7 : 0x5ec8de;
+      const cAmber = isLight ? 0xd97706 : 0xf2a65a;
+      const cLine = isLight ? 0x94a3b8 : 0x3d6e8f;
+
+      coreMat.color.setHex(cPrimary);
+      coreMat.opacity = isLight ? 0.68 : 0.78;
+      innerMat.color.setHex(cAmber);
+      innerMat.emissive.setHex(cAmber);
+      innerMat.emissiveIntensity = isLight ? 0.25 : 0.45;
+
+      ringMatCyan.color.setHex(cPrimary);
+      ringMatCyan.emissive.setHex(isLight ? 0x0369a1 : 0x164e63);
+      ringMatAmber.color.setHex(cAmber);
+      ringMatAmber.emissive.setHex(isLight ? 0x92400e : 0x7c4312);
+      ring3Mat.color.setHex(cLine);
+      ring3Mat.opacity = isLight ? 0.48 : 0.65;
+
+      axisMat.color.setHex(cPrimary);
+      axisMat.opacity = isLight ? 0.2 : 0.22;
+
+      terrainMat.color.setHex(isLight ? 0x64748b : 0x3d6e8f);
+      terrainMat.opacity = isLight ? 0.18 : 0.2;
+
+      const c1 = new THREE.Color(cPrimary);
+      const c2 = new THREE.Color(cAmber);
+      const colAttr = particleGeo.attributes.color as THREE.BufferAttribute;
+      for (let i = 0; i < particleCount; i++) {
+        const c = i % 5 === 0 ? c2 : c1;
+        colAttr.setXYZ(i, c.r, c.g, c.b);
+      }
+      colAttr.needsUpdate = true;
+      particleMat.opacity = isLight ? 0.55 : 0.72;
+    };
+
+    applyThemeRef.current = applyThemeColors;
+    applyThemeColors(themeRef.current);
 
     // ------------------------------------------------------------------
     // Interaction Handlers (Pointer Parallax + Orbit + Pan + Wheel Zoom)
